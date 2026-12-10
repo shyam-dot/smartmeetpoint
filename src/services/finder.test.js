@@ -76,7 +76,7 @@ test("None returns the participants' exact midpoint without searching nearby POI
 test("says so when the mode has no routes for anyone", async () => {
   places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
   routes.computeRouteMatrix.mockResolvedValue([]);
-  await expect(findMeetingSpots({ participants: people, mode: "transit", category: "cafe" })).rejects.toThrow(/transit routes/);
+  await expect(findMeetingSpots({ participants: people, mode: "cycle", category: "cafe" })).rejects.toThrow(/cycling routes/);
 });
 
 test("refuses people more than 500 km apart without calling the API", async () => {

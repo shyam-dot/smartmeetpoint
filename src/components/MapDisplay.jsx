@@ -143,7 +143,7 @@ function MapDisplay({ participants, result, selected, routes, onward, destinatio
       const line = toFeatureCollection([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: onward.path.map((p) => [p.lng, p.lat]) } }]);
       map.addSource("onward-route", { type: "geojson", data: line });
       map.addLayer({ id: "onward-route-casing", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 6, "line-opacity": 0.85 } });
-      map.addLayer({ id: "onward-route-line", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round", "line-dasharray": [2, 2] }, paint: { "line-color": "#15171c", "line-width": 2.5, "line-opacity": 0.9 } });
+      map.addLayer({ id: "onward-route-line", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round", "line-dasharray": [1, 2] }, paint: { "line-color": "#000", "line-width": 3, "line-opacity": 1 } });
     }
   }, [mapReady, participants, result, routes, onward]);
 

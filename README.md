@@ -22,7 +22,7 @@ Travel times and distances always come from Geoapify. If a call fails, or a trav
 ## Features
 
 - Add, edit and remove people (up to 10); use your current location
-- Drive, transit, bike and walk
+- Walking, cycling, bike and car
 - Hangout searches for turf and sports pitches, cinemas and theatres, arcades and bowling, malls, and adventure parks
 - Choose **None** to get the calculated group midpoint and travel times to it without searching for venues
 - Per-person ETA and distance, combined time, fairness score
@@ -53,7 +53,6 @@ Geoapify usage depends on the plan and endpoint; autocomplete and routing reques
 
 ## Good to know
 
-- **Transit** uses Geoapify's `approximated_transit` mode, built from OpenStreetMap transit data rather than live timetables, so treat those times as estimates. The app says so on screen.
 - **Driving** uses Geoapify's approximated traffic model, not live traffic.
 - **No ratings or reviews.** OpenStreetMap places don't have them.
 - Venue quality depends on how well OpenStreetMap covers the area. Unnamed places are skipped.

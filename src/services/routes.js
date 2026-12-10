@@ -2,10 +2,10 @@
 import { call } from "./geoapify";
 
 export const TRAVEL_MODES = {
-  drive: { label: "Drive", api: "drive", gmaps: "driving", verb: "driving", traffic: true },
-  transit: { label: "Transit", api: "approximated_transit", gmaps: "transit", verb: "by transit", note: "Transit times are approximated from OpenStreetMap transit data." },
-  bike: { label: "Bike", api: "bicycle", gmaps: "bicycling", verb: "cycling" },
-  walk: { label: "Walk", api: "walk", gmaps: "walking", verb: "walking" },
+  walk: { label: "Walking", api: "walk", gmaps: "walking", verb: "walking" },
+  cycle: { label: "Cycling", api: "bicycle", gmaps: "bicycling", verb: "cycling" },
+  bike: { label: "Bike", api: "motorcycle", gmaps: "two-wheeler", verb: "by motorcycle" },
+  drive: { label: "Car", api: "drive", gmaps: "driving", verb: "by car", traffic: true },
 };
 
 const extras = (mode) => (TRAVEL_MODES[mode].traffic ? { traffic: "approximated" } : {});

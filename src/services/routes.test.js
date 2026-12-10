@@ -46,17 +46,20 @@ test("matrix: very large requests are split under 1000 pairs and indexes re-base
   expect(Math.max(...cells.map((c) => c.destinationIndex))).toBe(249);
 });
 
-test("transit uses Geoapify's approximated transit mode and says so", () => {
-  expect(TRAVEL_MODES.transit.api).toBe("approximated_transit");
-  expect(TRAVEL_MODES.transit.note).toMatch(/approximated/);
+test("offers exactly walking, cycling, motorcycle and car routing modes", () => {
+  expect(Object.keys(TRAVEL_MODES)).toEqual(["walk", "cycle", "bike", "drive"]);
+  expect(TRAVEL_MODES.walk.api).toBe("walk");
+  expect(TRAVEL_MODES.cycle.api).toBe("bicycle");
+  expect(TRAVEL_MODES.bike.api).toBe("motorcycle");
+  expect(TRAVEL_MODES.drive.api).toBe("drive");
 });
 
-test("bike mode is labeled clearly and uses Geoapify bicycle routing", async () => {
+test("motorbike mode is labeled clearly and uses Geoapify motorcycle routing", async () => {
   expect(TRAVEL_MODES.bike.label).toBe("Bike");
-  expect(TRAVEL_MODES.bike.api).toBe("bicycle");
+  expect(TRAVEL_MODES.bike.api).toBe("motorcycle");
   global.fetch = vi.fn(() => okJson({ sources_to_targets: [[{ distance: 1200, time: 300, source_index: 0, target_index: 0 }]] }));
   await computeRouteMatrix([pt(13, 80)], [pt(13.1, 80.1)], "bike");
-  expect(JSON.parse(global.fetch.mock.calls[0][1].body).mode).toBe("bicycle");
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body).mode).toBe("motorcycle");
 });
 
 test("errors are explained, never turned into fake numbers", async () => {
@@ -81,7 +84,7 @@ test("route: flattens MultiLineString [lon, lat] into {lat, lng}; null when no r
   await computeRoute(pt(13, 80), pt(13.3, 80.3), "drive", { type: "short" });
   expect(global.fetch.mock.calls[0][0]).toContain("type=short");
   global.fetch = vi.fn(() => okJson({ features: [] }));
-  expect(await computeRoute(pt(1, 1), pt(2, 2), "transit")).toBeNull();
+  expect(await computeRoute(pt(1, 1), pt(2, 2), "cycle")).toBeNull();
   global.fetch = vi.fn(() => failJson(400, { message: "no route" }));
-  expect(await computeRoute(pt(1, 1), pt(2, 2), "transit")).toBeNull();
+  expect(await computeRoute(pt(1, 1), pt(2, 2), "cycle")).toBeNull();
 });

@@ -19,6 +19,7 @@ test("share text mentions the final destination", () => {
 });
 
 test("directions link uses the right travel mode", () => {
-  expect(directionsUrl(people[0], venue, "bike")).toContain("travelmode=bicycling");
-  expect(directionsUrl(people[0], venue, "transit")).toContain("origin=13,80");
+  expect(directionsUrl(people[0], venue, "cycle")).toContain("travelmode=bicycling");
+  expect(directionsUrl(people[0], venue, "bike")).toContain("travelmode=two-wheeler");
+  expect(directionsUrl(people[0], venue, "drive")).toContain("travelmode=driving");
 });

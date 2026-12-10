@@ -12,7 +12,7 @@ import { buildShareText } from "./utils/share";
 
 const MAX_PEOPLE = 10;
 const COLORS = ["#1f5fd1", "#1e8a4c", "#e09a00", "#7a45c6", "#00899b", "#c42a82", "#e8661c", "#3e4bb8", "#6b7d12", "#8a5a3c"];
-const MODE_ICONS = { drive: "drive", transit: "transit", bike: "bike", walk: "walk" };
+const MODE_ICONS = { drive: "drive", bike: "motorcycle", cycle: "bike", walk: "walk" };
 const CATEGORY_ICONS = { none: "pin", cafe: "cafe", restaurant: "restaurant", park: "park", attraction: "attraction", turf: "turf", movies: "movies", arcade: "arcade", mall: "mall", adventure: "adventure" };
 const STAGES = { midpoint: "Calculating the exact midpoint…", venues: "Looking for places…", routes: "Checking travel times…" };
 const NO_ROUTES = { loading: false, error: null, paths: null, onward: null, onwardError: null };
@@ -22,8 +22,9 @@ function Workspace() {
   const [participants, setParticipants] = useState([]);
   const [nameInput, setNameInput] = useState("");
   const [destination, setDestination] = useState(null);
+  const [destinationOpen, setDestinationOpen] = useState(true);
   const [mode, setMode] = useState("drive");
-  const [category, setCategory] = useState("cafe");
+  const [category, setCategory] = useState("none");
   const [result, setResult] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [sortBy, setSortBy] = useState("total");
@@ -154,6 +155,7 @@ function Workspace() {
   };
 
   const setFinalDestination = (place) => {
+    if (place) setDestinationOpen(true);
     setDestination(place);
     if (searched.current) runSearch({ destination: place });
     else invalidate();
@@ -221,6 +223,7 @@ function Workspace() {
   const clearAll = () => {
     setParticipants([]);
     setDestination(null);
+    setDestinationOpen(true);
     setNameInput("");
     setError(null);
     routeCache.current.clear();
@@ -264,7 +267,7 @@ function Workspace() {
 
           <section className="step" aria-labelledby="h-mode">
             <div className="step-head"><h2 id="h-mode">How are they getting there</h2></div>
-            <div className="segmented" role="group" aria-labelledby="h-mode">
+            <div className="segmented travel-modes" role="group" aria-labelledby="h-mode">
               {Object.entries(TRAVEL_MODES).map(([key, m]) => (
                 <button key={key} type="button" aria-pressed={mode === key} onClick={() => changeMode(key)}>
                   <Icon name={MODE_ICONS[key]} size={18} />
@@ -275,19 +278,7 @@ function Workspace() {
             {TRAVEL_MODES[mode].note && <p className="hint">{TRAVEL_MODES[mode].note}</p>}
           </section>
 
-          <section className="step" aria-labelledby="h-kind">
-            <div className="step-head"><h2 id="h-kind">What kind of place</h2></div>
-            <div className="segmented" role="group" aria-labelledby="h-kind">
-              {Object.entries(CATEGORIES).map(([key, c]) => (
-                <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
-                  <Icon name={CATEGORY_ICONS[key]} size={18} />
-                  <span>{c.label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <details className="step destination" open={!!destination}>
+          <details className="step destination" open={destinationOpen} onToggle={(event) => setDestinationOpen(event.currentTarget.open)}>
             <summary><h2>Heading somewhere afterwards? <span className="opt">Optional</span></h2></summary>
             {destination ? (
               <div className="chip">
@@ -300,8 +291,21 @@ function Workspace() {
             ) : (
               <PlaceSearch label="Final destination" placeholder="e.g. a waterfall or beach" onSelect={setFinalDestination} onError={onError} />
             )}
-            <p className="hint">We'll pick a meeting spot that suits the way there.</p>
+            <p className="hint">Optional. Add a place the group wants to go after meeting; the route from the meetup pin will be shown on the map.</p>
           </details>
+
+          <section className="step" aria-labelledby="h-kind">
+            <div className="step-head"><h2 id="h-kind">What kind of place</h2></div>
+            <div className="segmented" role="group" aria-labelledby="h-kind">
+              {Object.entries(CATEGORIES).map(([key, c]) => (
+                <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
+                  <Icon name={CATEGORY_ICONS[key]} size={18} />
+                  <span>{c.label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="hint">Optional. “None” uses the exact group midpoint without searching for a venue.</p>
+          </section>
 
           {result && selected && (
             <ResultsPanel
