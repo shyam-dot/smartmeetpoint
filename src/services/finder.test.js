@@ -1,0 +1,63 @@
+import { findMeetingSpots } from "./finder";
+import * as places from "./places";
+import * as routes from "./routes";
+
+vi.mock("./places", () => ({ searchNearby: vi.fn() }));
+vi.mock("./routes", async (importOriginal) => ({ ...(await importOriginal()), computeRouteMatrix: vi.fn() }));
+
+const people = [
+  { name: "A", lat: 13.0, lng: 80.0 },
+  { name: "B", lat: 13.2, lng: 80.2 },
+];
+const venue = (id) => ({ id, name: id, lat: 13.1, lng: 80.1, rating: 4 });
+const cell = (o, d, t) => ({ originIndex: o, destinationIndex: d, durationSec: t, distanceM: t * 10 });
+
+beforeEach(() => vi.resetAllMocks());
+
+test("ranks venues using the matrix Google returned", async () => {
+  places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
+  routes.computeRouteMatrix.mockResolvedValue([
+    cell(0, 0, 600), cell(1, 0, 3000), // v1: total 3600, longest 3000
+    cell(0, 1, 1800), cell(1, 1, 1800), // v2: total 3600, longest 1800
+    cell(0, 2, 2000), cell(1, 2, 2000), // v3: total 4000
+  ]);
+  const r = await findMeetingSpots({ participants: people, mode: "drive", category: "cafe" });
+  expect(r.bestFair.venue.id).toBe("v2");
+  expect(r.bestTotal.venue.id).toBe("v2"); // tie on total, v2 has the shorter longest trip
+  expect(places.searchNearby).toHaveBeenCalledTimes(1);
+  expect(places.searchNearby.mock.calls[0][0].types).toContain("cafe");
+});
+
+test("widens the search once when the first radius finds fewer than 3 venues", async () => {
+  places.searchNearby.mockResolvedValueOnce([venue("v1")]).mockResolvedValueOnce([venue("v1"), venue("v2")]);
+  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1), cell(0, 1, 2), cell(1, 1, 2)]);
+  await findMeetingSpots({ participants: people, mode: "drive", category: "park" });
+  const [first, second] = places.searchNearby.mock.calls.map((c) => c[0].radius);
+  expect(second).toBeGreaterThan(first);
+});
+
+test("reuses venues when only the travel mode changed", async () => {
+  places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
+  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1)]);
+  const first = await findMeetingSpots({ participants: people, mode: "drive", category: "cafe" });
+  await findMeetingSpots({ participants: people, mode: "walk", category: "cafe", reuse: { key: first.key, venues: first.venues, radius: first.radius } });
+  expect(places.searchNearby).toHaveBeenCalledTimes(1);
+  expect(routes.computeRouteMatrix.mock.calls[1][2]).toBe("walk");
+});
+
+test("says so when nothing is found nearby", async () => {
+  places.searchNearby.mockResolvedValue([]);
+  await expect(findMeetingSpots({ participants: people, mode: "drive", category: "park" })).rejects.toThrow(/No parks found/);
+});
+
+test("says so when the mode has no routes for anyone", async () => {
+  places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
+  routes.computeRouteMatrix.mockResolvedValue([]);
+  await expect(findMeetingSpots({ participants: people, mode: "transit", category: "cafe" })).rejects.toThrow(/transit routes/);
+});
+
+test("refuses people more than 500 km apart without calling Google", async () => {
+  const far = [{ lat: 13, lng: 80 }, { lat: 28.6, lng: 77.2 }];
+  await expect(findMeetingSpots({ participants: far, mode: "drive", category: "cafe" })).rejects.toThrow(/km apart/);
+  expect(places.searchNearby).not.toHaveBeenCalled();
+});

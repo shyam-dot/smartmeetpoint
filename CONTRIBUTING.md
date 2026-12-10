@@ -5,7 +5,7 @@ Thanks for your interest in contributing! Here's how you can help.
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/<your-username>/SmartMeetPoint.git`
+2. Clone your fork: `git clone https://github.com/<your-username>/smartmeetpoint.git`
 3. Create a branch: `git checkout -b feature/your-feature`
 4. Follow the [setup instructions](README.md#getting-started) to run the project locally
 

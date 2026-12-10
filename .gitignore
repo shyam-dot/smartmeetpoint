@@ -25,3 +25,8 @@ yarn-error.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local env files (keep .env.example committed)
+.env.development.local
+.env.test.local
+.env.production.local
