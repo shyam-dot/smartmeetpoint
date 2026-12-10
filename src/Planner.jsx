@@ -344,7 +344,7 @@ function Workspace() {
                 </button>
               ))}
             </div>
-            <p className="hint">Optional. “None” uses the exact group midpoint without searching for a venue.</p>
+            <p className="hint">{category === "none" && destination ? "With a destination confirmed, None finds a shared meeting point halfway along everyone's route to it." : "Optional. “None” uses the exact group midpoint without searching for a venue."}</p>
           </section>
 
           {result && selected && (

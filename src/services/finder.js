@@ -1,6 +1,6 @@
 import { searchNearby } from "./places";
-import { computeRouteMatrix, TRAVEL_MODES } from "./routes";
-import { calculateGeographicMidpoint, calculateOptimalMeetingPoint, maxPairwiseKm } from "../utils/math";
+import { computeRoute, computeRouteMatrix, TRAVEL_MODES } from "./routes";
+import { calculateGeographicMidpoint, calculateOptimalMeetingPoint, haversineDistance, maxPairwiseKm } from "../utils/math";
 import { rankVenues } from "../utils/ranking";
 
 export const MAX_SPREAD_KM = 500;
@@ -19,8 +19,42 @@ export const CATEGORIES = {
   adventure: { label: "Adventure parks", noun: "adventure parks", categories: ["entertainment.activity_park", "entertainment.activity_park.climbing", "entertainment.activity_park.trampoline"] },
 };
 
+const halfwayAlong = (path) => {
+  if (!Array.isArray(path) || path.length < 2) return null;
+  const segments = [];
+  let total = 0;
+  for (let i = 1; i < path.length; i += 1) {
+    const length = haversineDistance(path[i - 1].lat, path[i - 1].lng, path[i].lat, path[i].lng);
+    segments.push(length);
+    total += length;
+  }
+  if (!total) return path[0];
+  let remaining = total / 2;
+  for (let i = 0; i < segments.length; i += 1) {
+    if (remaining <= segments[i]) {
+      const fraction = remaining / segments[i];
+      return {
+        lat: path[i].lat + (path[i + 1].lat - path[i].lat) * fraction,
+        lng: path[i].lng + (path[i + 1].lng - path[i].lng) * fraction,
+      };
+    }
+    remaining -= segments[i];
+  }
+  return path[path.length - 1];
+};
+
+const midpointOfDestinationRoutes = async (participants, destination, mode) => {
+  const routeResults = await Promise.allSettled(participants.map((person) => computeRoute(person, destination, mode)));
+  const halfwayPoints = routeResults
+    .filter((result) => result.status === "fulfilled" && result.value?.path?.length > 1)
+    .map((result) => halfwayAlong(result.value.path))
+    .filter(Boolean);
+  if (!halfwayPoints.length) return calculateOptimalMeetingPoint(participants, destination);
+  return calculateGeographicMidpoint(halfwayPoints);
+};
+
 /**
- * 1. Geographic midpoint (or participant-only exact midpoint when no place type is selected) → where to look.
+ * 1. If a final destination is set, route each person to it and find the shared route midpoint; otherwise use the participant midpoint.
  * 2. Geoapify Places finds candidate venues around it.
  * 3. Geoapify Routing gives each person's real travel time to every candidate.
  * 4. Rank: least combined time, and least longest journey (fairest).
@@ -34,23 +68,24 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
   }
 
   const midpointOnly = category === "none";
-  // Place discovery stays centered on the participants, even when a later destination is set.
-  const center = midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants);
+  onStage("midpoint");
+  const center = destination
+    ? await midpointOfDestinationRoutes(participants, destination, mode)
+    : midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants);
   const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}|${category}`;
   let venues = reuse && reuse.key === key ? reuse.venues : null;
   let radius = reuse && reuse.key === key ? reuse.radius : null;
 
   if (midpointOnly) {
-    onStage("midpoint");
     venues = [{
       id: "exact-midpoint",
-      name: "Exact group midpoint",
+      name: destination ? "Shared-route meeting midpoint" : "Exact group midpoint",
       address: `${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}`,
       lat: center.lat,
       lng: center.lng,
       rating: null,
       ratingCount: null,
-      typeLabel: "Average of everyone's starting coordinates",
+      typeLabel: destination ? "Midpoint of everyone's route to the destination" : "Average of everyone's starting coordinates",
       url: "",
     }];
     radius = 0;

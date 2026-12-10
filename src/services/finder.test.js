@@ -3,7 +3,7 @@ import * as places from "./places";
 import * as routes from "./routes";
 
 vi.mock("./places");
-vi.mock("./routes", async () => { const actual = await vi.importActual("./routes"); return { ...actual, computeRouteMatrix: vi.fn() }; });
+vi.mock("./routes", async () => { const actual = await vi.importActual("./routes"); return { ...actual, computeRoute: vi.fn(), computeRouteMatrix: vi.fn() }; });
 
 const people = [
   { name: "A", lat: 13.0, lng: 80.0 },
@@ -30,13 +30,18 @@ test("ranks venues using the matrix Geoapify returned", async () => {
 
 test("searches within exactly 5 km of the meeting midpoint", async () => {
   places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
-  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1), cell(0, 1, 2), cell(1, 1, 2)]);
   const finalDestination = { id: "destination", name: "Mall", lat: 14, lng: 81 };
+  routes.computeRoute
+    .mockResolvedValueOnce({ path: [people[0], { lat: 13.2, lng: 80.2 }] })
+    .mockResolvedValueOnce({ path: [people[1], { lat: 13.4, lng: 80.4 }] });
+  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1), cell(0, 1, 2), cell(1, 1, 2)]);
   const result = await findMeetingSpots({ participants: people, destination: finalDestination, mode: "drive", category: "park" });
   expect(places.searchNearby).toHaveBeenCalledTimes(1);
   expect(places.searchNearby.mock.calls[0][0].radius).toBe(5000);
   expect(places.searchNearby.mock.calls[0][0].center).toEqual(result.center);
-  expect(result.center).toEqual({ lat: 13.1, lng: 80.1 });
+  expect(result.center).toEqual({ lat: 13.2, lng: 80.2 });
+  expect(routes.computeRoute).toHaveBeenCalledTimes(2);
+  expect(routes.computeRoute.mock.invocationCallOrder[1]).toBeLessThan(places.searchNearby.mock.invocationCallOrder[0]);
 });
 
 test("reuses venues when only the travel mode changed", async () => {
@@ -63,16 +68,19 @@ test("supports turf and other hangout categories with Geoapify place types", asy
   expect(CATEGORIES.mall.categories).toContain("commercial.shopping_mall");
 });
 
-test("None returns the participants' exact midpoint without searching nearby POIs", async () => {
+test("None returns the midpoint of each person's route to the destination", async () => {
   routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 600), cell(1, 0, 900)]);
   const destination = { id: "later", name: "Later", lat: 14, lng: 81 };
+  routes.computeRoute
+    .mockResolvedValueOnce({ path: [people[0], { lat: 13.2, lng: 80.2 }] })
+    .mockResolvedValueOnce({ path: [people[1], { lat: 13.4, lng: 80.4 }] });
   const r = await findMeetingSpots({ participants: people, destination, mode: "drive", category: "none" });
   expect(places.searchNearby).not.toHaveBeenCalled();
-  expect(r.center.lat).toBeCloseTo(13.1, 6);
-  expect(r.center.lng).toBeCloseTo(80.1, 6);
+  expect(r.center.lat).toBeCloseTo(13.2, 6);
+  expect(r.center.lng).toBeCloseTo(80.2, 6);
   expect(r.scored).toHaveLength(1);
-  expect(r.bestTotal.venue.name).toBe("Exact group midpoint");
-  expect(r.bestTotal.venue.address).toBe("13.100000, 80.100000");
+  expect(r.bestTotal.venue.name).toBe("Shared-route meeting midpoint");
+  expect(r.bestTotal.venue.address).toBe("13.200000, 80.200000");
   expect(routes.computeRouteMatrix.mock.calls[0][1]).toEqual([r.bestTotal.venue]);
 });
 
