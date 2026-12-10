@@ -1,7 +1,6 @@
 // Shared plumbing for every Geoapify call. Errors are explained, never swallowed into made-up numbers.
 const KEY = import.meta.env.VITE_GEOAPIFY_API_KEY;
 export const BASE = "https://api.geoapify.com";
-export const TILE_URL = `https://maps.geoapify.com/v1/tile/positron/{z}/{x}/{y}{r}.png?apiKey=${KEY}`;
 
 const explain = (status, detail) => {
   if (status === 401 || status === 403) {

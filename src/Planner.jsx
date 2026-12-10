@@ -31,6 +31,7 @@ function Workspace() {
   const [error, setError] = useState(null);
   const [routeState, setRouteState] = useState(NO_ROUTES);
   const [tripIdeas, setTripIdeas] = useState(NO_IDEAS);
+  const [hoveredVenueId, setHoveredVenueId] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const nextId = useRef(1);
@@ -292,6 +293,7 @@ function Workspace() {
               participants={participants}
               selected={selected}
               onSelect={setSelectedId}
+              onHoverVenue={setHoveredVenueId}
               sortBy={sortBy}
               setSortBy={setSortBy}
               routeState={routeState}
@@ -337,6 +339,8 @@ function Workspace() {
           destination={destination}
           tripIdeas={ideaMarkers}
           onSelectVenue={setSelectedId}
+          hoveredVenueId={hoveredVenueId}
+          onHoverVenue={setHoveredVenueId}
           status={searching ? STAGES[stage] : routeState.loading ? "Drawing routes…" : null}
         />
       </main>

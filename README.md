@@ -7,7 +7,7 @@ It recommends two things:
 - **Quickest overall**: the lowest combined travel time.
 - **Fairest**: the shortest longest journey, so nobody gets the raw deal.
 
-Everything runs in the browser. No backend, database, accounts or stored data; state lives in React and disappears on reload. The map, search, places and routing all come from [Geoapify](https://www.geoapify.com) (OpenStreetMap data), whose free plan needs no credit card.
+Everything runs in the browser. No backend, database, accounts or stored data; state lives in React and disappears on reload. The map is rendered with [MapLibre GL JS](https://maplibre.org/) and [OpenFreeMap](https://openfreemap.org/). Geoapify provides address search, nearby places, and routing using OpenStreetMap data.
 
 ## How it works
 
@@ -15,7 +15,7 @@ Everything runs in the browser. No backend, database, accounts or stored data; s
 2. The geographic midpoint (geometric median, pulled toward the final destination if you set one) is used only to *find candidates*.
 3. Geoapify Places returns up to 12 named venues of the chosen type around it.
 4. Geoapify's Route Matrix gives every person's travel time to every venue, in the chosen mode.
-5. Venues are ranked on combined time and on longest trip. Routes for the selected venue are drawn on the map.
+5. Venues are ranked on combined time and on longest trip. Routes for the selected venue are drawn on the MapLibre map.
 
 Travel times and distances always come from Geoapify. If a call fails, or a travel mode has no route, you see an error, never an estimate.
 
@@ -43,11 +43,11 @@ npm run dev
 ### Get a Geoapify key (free, no card)
 
 1. Sign up at <https://myprojects.geoapify.com> and create a project. A key is generated for you.
-2. Put it in `.env` as `VITE_GEOAPIFY_API_KEY=...`, then restart `npm run dev` (React only reads `.env` at startup).
+2. Put it in `.env` as `VITE_GEOAPIFY_API_KEY=...`, then restart `npm run dev` (Vite only reads `.env` at startup).
 3. **Lock the key to your site.** The key ships to the browser by design, so in the key's settings allow only your addresses (`http://localhost:5173` and your deployed URL). Otherwise anyone can copy it and use your daily credits.
 4. On Vercel, add the same variable under *Project Settings > Environment Variables* and redeploy.
 
-The free plan includes 3,000 credits per day, shared across everything, at up to 5 requests per second, with attribution required (it's built into the map). Map tiles cost 0.25 credit each, autocomplete and routing 1 credit per request, and the travel-time matrix about `max(people, venues) x min(people, venues, 10)` credits (3 people and 12 venues: 36 credits). A typical search for a group of three uses roughly 50 to 100 credits, so a few dozen searches a day fit comfortably. Check Geoapify's pricing page for current numbers.
+Geoapify usage depends on the plan and endpoint; autocomplete and routing requests consume credits, while route-matrix usage depends on origin/destination pairs. OpenFreeMap renders the basemap separately. Check provider pricing for current limits. Attribution is shown on the map.
 
 ## Good to know
 
@@ -71,7 +71,7 @@ The free plan includes 3,000 credits per day, shared across everything, at up to
 ```
 src/
   Planner.jsx           state and orchestration
-  components/           PlaceSearch, ParticipantList, MapDisplay (Leaflet), ResultsPanel, SetupNotice, Icons
+  components/           PlaceSearch, ParticipantList, MapDisplay (MapLibre), ResultsPanel, SetupNotice, Icons
   services/             geoapify.js (shared client), places.js, routes.js, finder.js (discovery + ranking)
   utils/                math, ranking, formatters, share
 ```
@@ -79,3 +79,4 @@ src/
 ## License
 
 MIT. See [LICENSE](LICENSE).
+`n

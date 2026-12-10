@@ -7,9 +7,9 @@ import { directionsUrl, venueUrl } from "../utils/share";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function PickCard({ title, pick, active, onClick, children }) {
+function PickCard({ title, pick, active, onClick, onHover, children }) {
   return (
-    <button type="button" className={`pick ${active ? "active" : ""}`} onClick={onClick} aria-pressed={active}>
+    <button type="button" className={`pick ${active ? "active" : ""}`} onClick={onClick} onMouseEnter={onHover} onMouseLeave={() => onHover?.(null)} onFocus={onHover} onBlur={() => onHover?.(null)} aria-pressed={active}>
       <span className="pick-title">{title}</span>
       <span className="pick-name">{pick.venue.name}</span>
       <span className="pick-stats">
@@ -22,7 +22,7 @@ function PickCard({ title, pick, active, onClick, children }) {
 
 function ResultsPanel({
   result, mode, participants, selected, onSelect, sortBy, setSortBy,
-  routeState, destination, onClearDestination, tripIdeas, onPickTrip, onShare, copied,
+  routeState, destination, onClearDestination, tripIdeas, onPickTrip, onShare, copied, onHoverVenue,
 }) {
   const { bestTotal, bestFair } = result;
   const same = bestTotal.venue.id === bestFair.venue.id;
@@ -48,18 +48,18 @@ function ResultsPanel({
 
       <div className="picks">
         {same ? (
-          <PickCard title="Quickest and fairest" pick={bestTotal} active={venue.id === bestTotal.venue.id} onClick={() => onSelect(bestTotal.venue.id)} />
+          <PickCard title="Quickest and fairest" pick={bestTotal} active={venue.id === bestTotal.venue.id} onClick={() => onSelect(bestTotal.venue.id)} onHover={() => onHoverVenue?.(bestTotal.venue.id)} />
         ) : (
           <>
-            <PickCard title="Quickest overall" pick={bestTotal} active={venue.id === bestTotal.venue.id} onClick={() => onSelect(bestTotal.venue.id)} />
-            <PickCard title="Fairest" pick={bestFair} active={venue.id === bestFair.venue.id} onClick={() => onSelect(bestFair.venue.id)}>
+            <PickCard title="Quickest overall" pick={bestTotal} active={venue.id === bestTotal.venue.id} onClick={() => onSelect(bestTotal.venue.id)} onHover={() => onHoverVenue?.(bestTotal.venue.id)} />
+            <PickCard title="Fairest" pick={bestFair} active={venue.id === bestFair.venue.id} onClick={() => onSelect(bestFair.venue.id)} onHover={() => onHoverVenue?.(bestFair.venue.id)}>
               <span className="pick-note">{fairNote}</span>
             </PickCard>
           </>
         )}
       </div>
 
-      <article className="venue" aria-live="polite">
+      <article className="venue" aria-live="polite" onMouseEnter={() => onHoverVenue?.(venue.id)} onMouseLeave={() => onHoverVenue?.(null)}>
         <h3>{venue.name}</h3>
         <p className="venue-meta">
           {venue.typeLabel}
@@ -132,7 +132,7 @@ function ResultsPanel({
           <ul className="alts">
             {others.map((s) => (
               <li key={s.venue.id}>
-                <button type="button" onClick={() => onSelect(s.venue.id)}>
+                <button type="button" onClick={() => onSelect(s.venue.id)} onMouseEnter={() => onHoverVenue?.(s.venue.id)} onMouseLeave={() => onHoverVenue?.(null)} onFocus={() => onHoverVenue?.(s.venue.id)} onBlur={() => onHoverVenue?.(null)}>
                   <span className="alt-name">{s.venue.name}</span>
                   <span className="alt-stats">
                     {formatDuration(s.totalSec)} combined · longest {formatDuration(s.longestSec)}
