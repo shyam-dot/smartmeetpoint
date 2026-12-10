@@ -22,6 +22,8 @@ function Workspace() {
   const [participants, setParticipants] = useState([]);
   const [nameInput, setNameInput] = useState("");
   const [destination, setDestination] = useState(null);
+  const [pendingDestination, setPendingDestination] = useState(null);
+  const [editingDestination, setEditingDestination] = useState(false);
   const [destinationOpen, setDestinationOpen] = useState(true);
   const [mode, setMode] = useState("drive");
   const [category, setCategory] = useState("none");
@@ -154,10 +156,30 @@ function Workspace() {
     if (searched.current) runSearch({ category: c });
   };
 
-  const setFinalDestination = (place) => {
-    if (place) setDestinationOpen(true);
-    setDestination(place);
-    if (searched.current) runSearch({ destination: place });
+  const selectDestination = (place) => {
+    setPendingDestination(place);
+    setDestinationOpen(true);
+    setError(null);
+  };
+
+  const confirmDestination = () => {
+    if (!pendingDestination) return;
+    if (participants.length < 2) {
+      setError("Add at least two people before confirming a destination.");
+      return;
+    }
+    const confirmed = pendingDestination;
+    setDestination(confirmed);
+    setPendingDestination(null);
+    setEditingDestination(false);
+    runSearch({ destination: confirmed });
+  };
+
+  const clearDestination = () => {
+    setDestination(null);
+    setPendingDestination(null);
+    setEditingDestination(false);
+    if (searched.current) runSearch({ destination: null });
     else invalidate();
   };
 
@@ -280,18 +302,36 @@ function Workspace() {
 
           <details className="step destination" open={destinationOpen} onToggle={(event) => setDestinationOpen(event.currentTarget.open)}>
             <summary><h2>Heading somewhere afterwards? <span className="opt">Optional</span></h2></summary>
-            {destination ? (
+            {destination && !editingDestination ? (
               <div className="chip">
                 <Icon name="flag" size={16} />
                 <span>{destination.name}</span>
-                <button type="button" className="icon-btn" onClick={() => setFinalDestination(null)} aria-label="Remove final destination">
+                <button type="button" className="btn btn-line btn-sm" onClick={() => setEditingDestination(true)}>Change</button>
+                <button type="button" className="icon-btn" onClick={clearDestination} aria-label="Remove final destination">
                   <Icon name="close" size={16} />
                 </button>
               </div>
             ) : (
-              <PlaceSearch label="Final destination" placeholder="e.g. a waterfall or beach" onSelect={setFinalDestination} onError={onError} />
+              <>
+                <PlaceSearch label="Final destination" placeholder="e.g. a waterfall or beach" onSelect={selectDestination} onError={onError} />
+                {pendingDestination && (
+                  <div className="destination-confirm">
+                    <div className="chip">
+                      <Icon name="flag" size={16} />
+                      <span>{pendingDestination.name}</span>
+                      <button type="button" className="icon-btn" onClick={() => setPendingDestination(null)} aria-label="Remove selected destination">
+                        <Icon name="close" size={16} />
+                      </button>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-block" onClick={confirmDestination} disabled={searching}>
+                      {searching ? "Finding midpoint and routes…" : "Confirm location"}
+                    </button>
+                  </div>
+                )}
+                {destination && editingDestination && <button type="button" className="btn btn-quiet btn-sm" onClick={() => { setPendingDestination(null); setEditingDestination(false); }}>Cancel change</button>}
+              </>
             )}
-            <p className="hint">Optional. Add a place the group wants to go after meeting; the route from the meetup pin will be shown on the map.</p>
+            <p className="hint">Optional. Choose a place, then confirm it to calculate the group midpoint and show the onward route.</p>
           </details>
 
           <section className="step" aria-labelledby="h-kind">
@@ -319,9 +359,9 @@ function Workspace() {
               setSortBy={setSortBy}
               routeState={routeState}
               destination={destination}
-              onClearDestination={() => setFinalDestination(null)}
+              onClearDestination={clearDestination}
               tripIdeas={tripIdeas}
-              onPickTrip={(t) => setFinalDestination({ id: t.id, name: t.name, address: t.address, lat: t.lat, lng: t.lng })}
+              onPickTrip={(t) => selectDestination({ id: t.id, name: t.name, address: t.address, lat: t.lat, lng: t.lng })}
               onShare={share}
               copied={copied}
             />

@@ -27,6 +27,7 @@
 .destination summary::after { content: "+"; margin-left: auto; font-family: var(--mono); color: var(--ink-3); }
 .destination[open] summary::after { content: "–"; }
 .destination > *:not(summary) { margin-top: 10px; }
+.destination-confirm { display: grid; gap: 10px; }
 .opt { font-weight: 400; font-size: 13px; color: var(--ink-3); margin-left: 6px; }
 
 /* ---------- inputs ---------- */
