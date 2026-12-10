@@ -180,12 +180,11 @@
 .map-notice { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 32px); padding: 8px 14px; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-size: 14px; text-align: center; }
 .marker { display: grid; place-items: center; box-sizing: border-box; }
 .marker-person { width: 32px; height: 32px; border-radius: 50%; background: var(--c); color: #fff; font-size: 14px; font-weight: 600; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(21, 23, 28, 0.35); }
-.marker-venue { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(232, 69, 44, 0.3), 0 4px 12px rgba(21, 23, 28, 0.4); }
+.marker-venue { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid #fff; font-size: 25px; line-height: 1; box-shadow: 0 0 0 7px rgba(232, 69, 44, 0.3), 0 4px 12px rgba(21, 23, 28, 0.4); }
 .marker-candidate { width: 16px; height: 16px; padding: 0; border-radius: 50%; background: #fff; border: 2px solid var(--ink); cursor: pointer; transition: transform 0.12s; }
 .marker-candidate:hover, .marker-candidate.is-hovered { transform: scale(1.55); background: var(--signal); border-color: #fff; }
 .marker-idea { width: 9px; height: 9px; background: var(--signal); border: 1.5px solid #fff; transform: rotate(45deg); }
 .marker-destination { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 2px 6px rgba(21, 23, 28, 0.3); }
-.marker-venue svg { display: block; }
 .map-popup { display: grid; gap: 3px; padding-right: 14px; color: var(--ink); }
 .map-popup strong { font-size: 14px; }
 .map-popup span { max-width: 240px; color: var(--ink-2); font-size: 12px; }
