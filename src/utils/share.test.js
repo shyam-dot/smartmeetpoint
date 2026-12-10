@@ -23,3 +23,11 @@ test("directions link uses the right travel mode", () => {
   expect(directionsUrl(people[0], venue, "bike")).toContain("travelmode=two-wheeler");
   expect(directionsUrl(people[0], venue, "drive")).toContain("travelmode=driving");
 });
+
+test("shared onward directions start at the same meetup venue and end at the chosen destination", () => {
+  const destination = { name: "Express Avenue Mall", lat: 13.058, lng: 80.264 };
+  const url = directionsUrl(venue, destination, "drive");
+  expect(url).toContain("origin=13.05,80.2");
+  expect(url).toContain("destination=13.058,80.264");
+  expect(url).toContain("travelmode=driving");
+});

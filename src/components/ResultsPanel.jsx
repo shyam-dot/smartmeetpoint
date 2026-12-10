@@ -106,13 +106,17 @@ function ResultsPanel({
           <div className="onward">
             <Icon name="flag" size={16} />
             <div>
-              <strong>Route from {venue.name} to {destination.name}</strong>
+              <strong>Meet at {venue.name}, then go together to {destination.name}</strong>
               <span>
                 {routeState.onward
                   ? `Shortest by distance · ${formatDuration(routeState.onward.durationSec)} · ${formatDistance(routeState.onward.distanceM)} ${TRAVEL_MODES[mode].verb}`
                   : routeState.loading ? "Finding the shortest route…" : routeState.onwardError || "Route unavailable; the dotted line is a straight-line guide."}
               </span>
             </div>
+            <a className="onward-action" href={directionsUrl(venue, destination, mode)} target="_blank" rel="noopener noreferrer">
+              <Icon name="directions" size={16} />
+              <span>Navigate together</span>
+            </a>
             <button type="button" className="icon-btn" onClick={onClearDestination} aria-label="Remove final destination">
               <Icon name="close" size={16} />
             </button>
