@@ -22,6 +22,12 @@ export const maxPairwiseKm = (points) => {
   return max;
 };
 
+// Arithmetic midpoint of participant coordinates, used when the user selects no venue type.
+export const calculateGeographicMidpoint = (points) => ({
+  lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
+  lng: points.reduce((sum, p) => sum + p.lng, 0) / points.length,
+});
+
 // Geographic midpoint used only to *discover* candidate venues.
 // Two points: plain midpoint. Three or more: geometric median (Weiszfeld),
 // which minimises total straight-line distance. Real travel times decide the winner later.

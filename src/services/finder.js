@@ -1,12 +1,13 @@
 import { searchNearby } from "./places";
 import { computeRouteMatrix, TRAVEL_MODES } from "./routes";
-import { calculateOptimalMeetingPoint, maxPairwiseKm } from "../utils/math";
+import { calculateGeographicMidpoint, calculateOptimalMeetingPoint, maxPairwiseKm } from "../utils/math";
 import { rankVenues } from "../utils/ranking";
 
 export const MAX_SPREAD_KM = 500;
 export const MAX_CANDIDATES = 12; // each candidate costs one route-matrix element per person
 
 export const CATEGORIES = {
+  none: { label: "None", noun: "midpoint", categories: [] },
   cafe: { label: "Cafés", noun: "cafés", categories: ["catering.cafe"] },
   restaurant: { label: "Restaurants", noun: "restaurants", categories: ["catering.restaurant"] },
   park: { label: "Parks", noun: "parks", categories: ["leisure.park"] },
@@ -21,7 +22,7 @@ export const CATEGORIES = {
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 /**
- * 1. Geographic midpoint (of everyone, plus the final destination if set) → where to look.
+ * 1. Geographic midpoint (or participant-only exact midpoint when no place type is selected) → where to look.
  * 2. Geoapify Places finds candidate venues around it.
  * 3. Geoapify Routing gives each person's real travel time to every candidate.
  * 4. Rank: least combined time, and least longest journey (fairest).
@@ -34,12 +35,27 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
     throw new Error(`These places are ${Math.round(spread)} km apart. Meeting spots only work within ${MAX_SPREAD_KM} km.`);
   }
 
-  const center = calculateOptimalMeetingPoint(participants, destination);
+  const midpointOnly = category === "none";
+  const center = midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants, destination);
   const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}|${category}`;
   let venues = reuse && reuse.key === key ? reuse.venues : null;
   let radius = reuse && reuse.key === key ? reuse.radius : null;
 
-  if (!venues) {
+  if (midpointOnly) {
+    onStage("midpoint");
+    venues = [{
+      id: "exact-midpoint",
+      name: "Exact group midpoint",
+      address: `${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}`,
+      lat: center.lat,
+      lng: center.lng,
+      rating: null,
+      ratingCount: null,
+      typeLabel: "Average of everyone's starting coordinates",
+      url: "",
+    }];
+    radius = 0;
+  } else if (!venues) {
     onStage("venues");
     const { categories, noun } = CATEGORIES[category];
     radius = clamp(spread * 1000 * 0.15, 1500, 10000);

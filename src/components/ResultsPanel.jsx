@@ -106,11 +106,11 @@ function ResultsPanel({
           <div className="onward">
             <Icon name="flag" size={16} />
             <div>
-              <strong>Then on to {destination.name}</strong>
+              <strong>Route from {venue.name} to {destination.name}</strong>
               <span>
                 {routeState.onward
-                  ? `${formatDuration(routeState.onward.durationSec)} · ${formatDistance(routeState.onward.distanceM)} ${TRAVEL_MODES[mode].verb}`
-                  : routeState.loading ? "Working out the route…" : "No route found from here"}
+                  ? `Shortest by distance · ${formatDuration(routeState.onward.durationSec)} · ${formatDistance(routeState.onward.distanceM)} ${TRAVEL_MODES[mode].verb}`
+                  : routeState.loading ? "Finding the shortest route…" : routeState.onwardError || "No route found from here"}
               </span>
             </div>
             <button type="button" className="icon-btn" onClick={onClearDestination} aria-label="Remove final destination">

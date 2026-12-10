@@ -13,9 +13,9 @@ import { buildShareText } from "./utils/share";
 const MAX_PEOPLE = 10;
 const COLORS = ["#1f5fd1", "#1e8a4c", "#e09a00", "#7a45c6", "#00899b", "#c42a82", "#e8661c", "#3e4bb8", "#6b7d12", "#8a5a3c"];
 const MODE_ICONS = { drive: "drive", transit: "transit", bike: "bike", walk: "walk" };
-const CATEGORY_ICONS = { cafe: "cafe", restaurant: "restaurant", park: "park", attraction: "attraction", turf: "turf", movies: "movies", arcade: "arcade", mall: "mall", adventure: "adventure" };
-const STAGES = { venues: "Looking for places…", routes: "Checking travel times…" };
-const NO_ROUTES = { loading: false, error: null, paths: null, onward: null };
+const CATEGORY_ICONS = { none: "pin", cafe: "cafe", restaurant: "restaurant", park: "park", attraction: "attraction", turf: "turf", movies: "movies", arcade: "arcade", mall: "mall", adventure: "adventure" };
+const STAGES = { midpoint: "Calculating the exact midpoint…", venues: "Looking for places…", routes: "Checking travel times…" };
+const NO_ROUTES = { loading: false, error: null, paths: null, onward: null, onwardError: null };
 const NO_IDEAS = { status: "idle", items: [], error: null };
 
 function Workspace() {
@@ -125,7 +125,11 @@ function Workspace() {
       setResult({ ...out, mode: cfg.mode, category: cfg.category });
       setSelectedId(out.bestTotal.venue.id);
       setStage(null);
-      if (ideasStatus.current === "idle") loadTripIdeas(out.center);
+      if (cfg.category === "none") {
+        ideasStatus.current = "idle";
+        ideasRun.current++;
+        setTripIdeas(NO_IDEAS);
+      } else if (ideasStatus.current === "idle") loadTripIdeas(out.center);
     } catch (e) {
       if (id !== searchId.current) return;
       setResult(null);
@@ -141,6 +145,11 @@ function Workspace() {
   };
   const changeCategory = (c) => {
     setCategory(c);
+    if (c === "none") {
+      ideasStatus.current = "idle";
+      ideasRun.current++;
+      setTripIdeas(NO_IDEAS);
+    }
     if (searched.current) runSearch({ category: c });
   };
 
@@ -160,10 +169,18 @@ function Workspace() {
     setRouteState({ ...NO_ROUTES, loading: true });
     (async () => {
       try {
-        const legs = await Promise.all(participants.map((p) => computeRoute(p, selected.venue, result.mode)));
-        const onward = destination ? await computeRoute(selected.venue, destination, result.mode) : null;
-        const value = { paths: legs.map((l) => (l ? l.path : null)), onward };
-        routeCache.current.set(key, value);
+        const legsPromise = Promise.all(participants.map((p) => computeRoute(p, selected.venue, result.mode)));
+        const onwardPromise = destination ? computeRoute(selected.venue, destination, result.mode, { type: "short" }) : Promise.resolve(null);
+        const [legsResult, onwardResult] = await Promise.allSettled([legsPromise, onwardPromise]);
+        const legs = legsResult.status === "fulfilled" ? legsResult.value : participants.map(() => null);
+        const onward = onwardResult.status === "fulfilled" ? onwardResult.value : null;
+        const value = {
+          paths: legs.map((l) => (l ? l.path : null)),
+          onward,
+          error: legsResult.status === "rejected" ? legsResult.reason.message : null,
+          onwardError: onwardResult.status === "rejected" ? onwardResult.reason.message : null,
+        };
+        if (!value.error && !value.onwardError) routeCache.current.set(key, value);
         if (alive) setRouteState({ ...NO_ROUTES, ...value });
       } catch (e) {
         if (alive) setRouteState({ ...NO_ROUTES, error: e.message });

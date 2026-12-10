@@ -40,11 +40,11 @@ export const computeRouteMatrix = async (origins, destinations, mode) => {
 };
 
 /** One route with its drawable path ([{lat, lng}]), or null if Geoapify finds none. */
-export const computeRoute = async (origin, destination, mode) => {
+export const computeRoute = async (origin, destination, mode, { type = "balanced" } = {}) => {
   let data;
   try {
     data = await call("/v1/routing", {
-      params: { waypoints: `${origin.lat},${origin.lng}|${destination.lat},${destination.lng}`, mode: TRAVEL_MODES[mode].api, ...extras(mode) },
+      params: { waypoints: `${origin.lat},${origin.lng}|${destination.lat},${destination.lng}`, mode: TRAVEL_MODES[mode].api, type, ...extras(mode) },
     });
   } catch (e) {
     if (/could not handle/i.test(e.message)) return null; // e.g. no route between these points in this mode

@@ -77,6 +77,9 @@ test("route: flattens MultiLineString [lon, lat] into {lat, lng}; null when no r
   const r = await computeRoute(pt(13, 80), pt(13.3, 80.3), "walk");
   expect(r).toEqual({ durationSec: 120, distanceM: 900, path: [{ lat: 13.1, lng: 80.1 }, { lat: 13.2, lng: 80.2 }] });
   expect(global.fetch.mock.calls[0][0]).toContain("waypoints=13%2C80%7C13.3%2C80.3");
+  global.fetch = vi.fn(() => okJson({ features: [{ properties: { time: 100, distance: 800 }, geometry: { type: "LineString", coordinates: [[80, 13], [80.3, 13.3]] } }] }));
+  await computeRoute(pt(13, 80), pt(13.3, 80.3), "drive", { type: "short" });
+  expect(global.fetch.mock.calls[0][0]).toContain("type=short");
   global.fetch = vi.fn(() => okJson({ features: [] }));
   expect(await computeRoute(pt(1, 1), pt(2, 2), "transit")).toBeNull();
   global.fetch = vi.fn(() => failJson(400, { message: "no route" }));

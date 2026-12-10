@@ -60,6 +60,19 @@ test("supports turf and other hangout categories with Geoapify place types", asy
   expect(CATEGORIES.mall.categories).toContain("commercial.shopping_mall");
 });
 
+test("None returns the participants' exact midpoint without searching nearby POIs", async () => {
+  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 600), cell(1, 0, 900)]);
+  const destination = { id: "later", name: "Later", lat: 14, lng: 81 };
+  const r = await findMeetingSpots({ participants: people, destination, mode: "drive", category: "none" });
+  expect(places.searchNearby).not.toHaveBeenCalled();
+  expect(r.center.lat).toBeCloseTo(13.1, 6);
+  expect(r.center.lng).toBeCloseTo(80.1, 6);
+  expect(r.scored).toHaveLength(1);
+  expect(r.bestTotal.venue.name).toBe("Exact group midpoint");
+  expect(r.bestTotal.venue.address).toBe("13.100000, 80.100000");
+  expect(routes.computeRouteMatrix.mock.calls[0][1]).toEqual([r.bestTotal.venue]);
+});
+
 test("says so when the mode has no routes for anyone", async () => {
   places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
   routes.computeRouteMatrix.mockResolvedValue([]);
