@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl } from "maplibre-gl";
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { routeDotFeatures } from "../utils/routeDots";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 // Vite serves the worker as an asset URL instead of relying on a blob worker.
@@ -128,7 +129,9 @@ function MapDisplay({ participants, result, selected, routes, onward, destinatio
       if (map.getSource(sourceId)) map.removeSource(sourceId);
     });
     if (map.getLayer("onward-route-line")) map.removeLayer("onward-route-line");
+    if (map.getLayer("onward-route-dots-layer")) map.removeLayer("onward-route-dots-layer");
     if (map.getLayer("onward-route-casing")) map.removeLayer("onward-route-casing");
+    if (map.getSource("onward-route-dots")) map.removeSource("onward-route-dots");
     if (map.getSource("onward-route")) map.removeSource("onward-route");
 
     routes?.forEach((path, i) => {
@@ -145,9 +148,10 @@ function MapDisplay({ participants, result, selected, routes, onward, destinatio
         ? [selected.venue, destination]
         : null;
     if (onwardPath?.length > 1) {
-      const line = toFeatureCollection([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: onwardPath.map((p) => [p.lng, p.lat]) } }]);
-      map.addSource("onward-route", { type: "geojson", data: line });
-      map.addLayer({ id: "onward-route-line", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round", "line-dasharray": [1, 1.5] }, paint: { "line-color": "#000", "line-width": 4, "line-opacity": 1 } });
+      const coordinates = onwardPath.map((p) => [p.lng, p.lat]);
+      map.addSource("onward-route", { type: "geojson", data: toFeatureCollection([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }]) });
+      map.addSource("onward-route-dots", { type: "geojson", data: toFeatureCollection(routeDotFeatures(coordinates)) });
+      map.addLayer({ id: "onward-route-dots-layer", type: "circle", source: "onward-route-dots", paint: { "circle-radius": 2.8, "circle-color": "#000", "circle-opacity": 1 } });
     }
   }, [mapReady, participants, result, routes, onward, destination, selected]);
 
