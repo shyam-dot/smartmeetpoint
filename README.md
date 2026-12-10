@@ -1,13 +1,15 @@
 # SmartMeetPoint
 
-Find a fair place for a group to meet. Add everyone's starting point, pick how they're travelling, and SmartMeetPoint looks for cafés, restaurants, parks or attractions near the middle, then checks **real travel times** from every person to every candidate.
+Find a fair place for a group to meet. Add everyone's starting point, choose how they're travelling, and SmartMeetPoint finds nearby cafés, restaurants, parks, or attractions. It then compares **real travel times** from every person to each candidate.
+
+[![Architecture diagram of shyam-dot/smartmeetpoint](https://gitdiagram.com/shyam-dot/smartmeetpoint/diagram.png)](https://gitdiagram.com/shyam-dot/smartmeetpoint?utm_source=readme&utm_medium=picture)
 
 It recommends two things:
 
 - **Quickest overall**: the lowest combined travel time.
 - **Fairest**: the shortest longest journey, so nobody gets the raw deal.
 
-Everything runs in the browser. No backend, database, accounts or stored data; state lives in React and disappears on reload. The map is rendered with [MapLibre GL JS](https://maplibre.org/) and [OpenFreeMap](https://openfreemap.org/). Geoapify provides address search, nearby places, and routing using OpenStreetMap data.
+Everything runs in the browser. There is no backend, database, or account, and meetup data is not saved: it stays in React state and disappears when you reload. The map uses [MapLibre GL JS](https://maplibre.org/) with [OpenFreeMap](https://openfreemap.org/). [Geoapify](https://www.geoapify.com/) provides address search, nearby places, and routing with OpenStreetMap data.
 
 ## How it works
 
@@ -34,11 +36,11 @@ Travel times and distances always come from Geoapify. If a call fails, or a trav
 
 ## Setup
 
-Requires Node 20+ (the Vercel config targets Node 24).
+Requires Node.js 24, as specified by the project and deployment configuration.
 
 ```bash
-npm install
-cp .env.example .env     # then add your key
+npm ci
+cp .env.example .env     # then add your Geoapify key
 npm run dev
 ```
 
