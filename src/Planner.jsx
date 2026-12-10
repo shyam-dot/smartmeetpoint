@@ -13,6 +13,7 @@ import { buildShareText } from "./utils/share";
 const MAX_PEOPLE = 10;
 const COLORS = ["#1f5fd1", "#1e8a4c", "#e09a00", "#7a45c6", "#00899b", "#c42a82", "#e8661c", "#3e4bb8", "#6b7d12", "#8a5a3c"];
 const MODE_ICONS = { drive: "drive", transit: "transit", bike: "bike", walk: "walk" };
+const CATEGORY_ICONS = { cafe: "cafe", restaurant: "restaurant", park: "park", attraction: "attraction", turf: "turf", movies: "movies", arcade: "arcade", mall: "mall", adventure: "adventure" };
 const STAGES = { venues: "Looking for places…", routes: "Checking travel times…" };
 const NO_ROUTES = { loading: false, error: null, paths: null, onward: null };
 const NO_IDEAS = { status: "idle", items: [], error: null };
@@ -261,7 +262,7 @@ function Workspace() {
             <div className="segmented" role="group" aria-labelledby="h-kind">
               {Object.entries(CATEGORIES).map(([key, c]) => (
                 <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
-                  <Icon name={key} size={18} />
+                  <Icon name={CATEGORY_ICONS[key]} size={18} />
                   <span>{c.label}</span>
                 </button>
               ))}

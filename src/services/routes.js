@@ -4,7 +4,7 @@ import { call } from "./geoapify";
 export const TRAVEL_MODES = {
   drive: { label: "Drive", api: "drive", gmaps: "driving", verb: "driving", traffic: true },
   transit: { label: "Transit", api: "approximated_transit", gmaps: "transit", verb: "by transit", note: "Transit times are approximated from OpenStreetMap transit data." },
-  bike: { label: "Cycle", api: "bicycle", gmaps: "bicycling", verb: "cycling" },
+  bike: { label: "Bike", api: "bicycle", gmaps: "bicycling", verb: "cycling" },
   walk: { label: "Walk", api: "walk", gmaps: "walking", verb: "walking" },
 };
 

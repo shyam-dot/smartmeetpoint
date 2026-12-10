@@ -22,7 +22,8 @@ Travel times and distances always come from Geoapify. If a call fails, or a trav
 ## Features
 
 - Add, edit and remove people (up to 10); use your current location
-- Drive, transit, cycle and walk
+- Drive, transit, bike and walk
+- Hangout searches for turf and sports pitches, cinemas and theatres, arcades and bowling, malls, and adventure parks
 - Per-person ETA and distance, combined time, fairness score
 - Best pick, the fairest alternative, and other options sortable by either measure
 - Optional final destination, with nearby places to visit you can choose from

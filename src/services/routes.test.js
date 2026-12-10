@@ -51,6 +51,14 @@ test("transit uses Geoapify's approximated transit mode and says so", () => {
   expect(TRAVEL_MODES.transit.note).toMatch(/approximated/);
 });
 
+test("bike mode is labeled clearly and uses Geoapify bicycle routing", async () => {
+  expect(TRAVEL_MODES.bike.label).toBe("Bike");
+  expect(TRAVEL_MODES.bike.api).toBe("bicycle");
+  global.fetch = vi.fn(() => okJson({ sources_to_targets: [[{ distance: 1200, time: 300, source_index: 0, target_index: 0 }]] }));
+  await computeRouteMatrix([pt(13, 80)], [pt(13.1, 80.1)], "bike");
+  expect(JSON.parse(global.fetch.mock.calls[0][1].body).mode).toBe("bicycle");
+});
+
 test("errors are explained, never turned into fake numbers", async () => {
   global.fetch = vi.fn(() => failJson(401, { message: "bad key" }));
   await expect(computeRouteMatrix([pt(1, 1)], [pt(2, 2)], "drive")).rejects.toThrow(/rejected the API key/);

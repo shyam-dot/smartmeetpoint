@@ -1,4 +1,4 @@
-import { findMeetingSpots } from "./finder";
+import { CATEGORIES, findMeetingSpots } from "./finder";
 import * as places from "./places";
 import * as routes from "./routes";
 
@@ -48,6 +48,16 @@ test("reuses venues when only the travel mode changed", async () => {
 test("says so when nothing is found nearby", async () => {
   places.searchNearby.mockResolvedValue([]);
   await expect(findMeetingSpots({ participants: people, mode: "drive", category: "park" })).rejects.toThrow(/No parks found/);
+});
+
+test("supports turf and other hangout categories with Geoapify place types", async () => {
+  places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
+  routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1)]);
+  await findMeetingSpots({ participants: people, mode: "bike", category: "turf" });
+  expect(places.searchNearby.mock.calls[0][0].categories).toEqual(CATEGORIES.turf.categories);
+  expect(CATEGORIES.movies.categories).toContain("entertainment.cinema");
+  expect(CATEGORIES.arcade.categories).toContain("entertainment.bowling_alley");
+  expect(CATEGORIES.mall.categories).toContain("commercial.shopping_mall");
 });
 
 test("says so when the mode has no routes for anyone", async () => {

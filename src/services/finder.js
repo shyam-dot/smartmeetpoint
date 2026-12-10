@@ -7,10 +7,15 @@ export const MAX_SPREAD_KM = 500;
 export const MAX_CANDIDATES = 12; // each candidate costs one route-matrix element per person
 
 export const CATEGORIES = {
-  cafe: { label: "Cafés", noun: "café", categories: ["catering.cafe"] },
-  restaurant: { label: "Restaurants", noun: "restaurant", categories: ["catering.restaurant"] },
-  park: { label: "Parks", noun: "park", categories: ["leisure.park"] },
-  attraction: { label: "Attractions", noun: "attraction", categories: ["tourism.sights", "tourism.attraction", "entertainment.museum"] },
+  cafe: { label: "Cafés", noun: "cafés", categories: ["catering.cafe"] },
+  restaurant: { label: "Restaurants", noun: "restaurants", categories: ["catering.restaurant"] },
+  park: { label: "Parks", noun: "parks", categories: ["leisure.park"] },
+  attraction: { label: "Attractions", noun: "attractions", categories: ["tourism.sights", "tourism.attraction", "entertainment.museum"] },
+  turf: { label: "Turf & sports", noun: "turf or sports venues", categories: ["sport.pitch", "sport.sports_centre", "sport.sports_hall"] },
+  movies: { label: "Movies & theatre", noun: "cinemas or theatres", categories: ["entertainment.cinema", "entertainment.culture.theatre"] },
+  arcade: { label: "Arcades & bowling", noun: "arcades or bowling alleys", categories: ["entertainment.amusement_arcade", "entertainment.bowling_alley"] },
+  mall: { label: "Malls", noun: "shopping malls", categories: ["commercial.shopping_mall"] },
+  adventure: { label: "Adventure parks", noun: "adventure parks", categories: ["entertainment.activity_park", "entertainment.activity_park.climbing", "entertainment.activity_park.trampoline"] },
 };
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -44,7 +49,7 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
       venues = await searchNearby({ center, radius, categories, max: 20 });
     }
     if (!venues.length) {
-      throw new Error(`No ${noun}s found near the midpoint. Try another place type.`);
+      throw new Error(`No ${noun} found near the midpoint. Try another place type.`);
     }
     venues = venues.slice(0, MAX_CANDIDATES);
   }
@@ -63,7 +68,7 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
   return { key, center, radius, venues, ...ranking };
 };
 
-const TRIP_CATEGORIES = ["tourism.sights", "tourism.attraction", "entertainment.museum", "entertainment.zoo", "entertainment.theme_park", "national_park", "beach"];
+const TRIP_CATEGORIES = ["tourism.sights", "tourism.attraction", "entertainment.museum", "entertainment.zoo", "entertainment.theme_park", "entertainment.cinema", "entertainment.culture.theatre", "entertainment.amusement_arcade", "entertainment.bowling_alley", "entertainment.activity_park", "sport.pitch", "sport.sports_centre", "commercial.shopping_mall", "national_park", "beach"];
 
 // Places to visit within 50 km of the meeting area, nearest first (for choosing a shared destination).
 export const fetchTripIdeas = async (center) => {
