@@ -32,14 +32,15 @@ test("searches within exactly 5 km of the meeting midpoint", async () => {
   places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
   const finalDestination = { id: "destination", name: "Mall", lat: 14, lng: 81 };
   routes.computeRoute
-    .mockResolvedValueOnce({ path: [people[0], { lat: 13.2, lng: 80.2 }] })
-    .mockResolvedValueOnce({ path: [people[1], { lat: 13.4, lng: 80.4 }] });
+    .mockResolvedValueOnce({ durationSec: 900, distanceM: 5000, path: [people[0], { lat: 13.2, lng: 80.2 }] })
+    .mockResolvedValueOnce({ durationSec: 1200, distanceM: 7000, path: [people[1], { lat: 13.4, lng: 80.4 }] });
   routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1), cell(0, 1, 2), cell(1, 1, 2)]);
   const result = await findMeetingSpots({ participants: people, destination: finalDestination, mode: "drive", category: "park" });
   expect(places.searchNearby).toHaveBeenCalledTimes(1);
   expect(places.searchNearby.mock.calls[0][0].radius).toBe(5000);
   expect(places.searchNearby.mock.calls[0][0].center).toEqual(result.center);
   expect(result.center).toEqual({ lat: 13.2, lng: 80.2 });
+  expect(result.directRoutes.map((route) => route.durationSec)).toEqual([900, 1200]);
   expect(routes.computeRoute).toHaveBeenCalledTimes(2);
   expect(routes.computeRoute.mock.invocationCallOrder[1]).toBeLessThan(places.searchNearby.mock.invocationCallOrder[0]);
 });

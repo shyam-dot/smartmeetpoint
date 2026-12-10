@@ -45,12 +45,12 @@ const halfwayAlong = (path) => {
 
 const midpointOfDestinationRoutes = async (participants, destination, mode) => {
   const routeResults = await Promise.allSettled(participants.map((person) => computeRoute(person, destination, mode)));
-  const halfwayPoints = routeResults
-    .filter((result) => result.status === "fulfilled" && result.value?.path?.length > 1)
-    .map((result) => halfwayAlong(result.value.path))
-    .filter(Boolean);
-  if (!halfwayPoints.length) return calculateOptimalMeetingPoint(participants, destination);
-  return calculateGeographicMidpoint(halfwayPoints);
+  const directRoutes = routeResults.map((result) => result.status === "fulfilled" ? result.value : null);
+  const halfwayPoints = directRoutes.filter((route) => route?.path?.length > 1).map((route) => halfwayAlong(route.path)).filter(Boolean);
+  return {
+    center: halfwayPoints.length ? calculateGeographicMidpoint(halfwayPoints) : calculateOptimalMeetingPoint(participants, destination),
+    directRoutes,
+  };
 };
 
 /**
@@ -69,9 +69,9 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
 
   const midpointOnly = category === "none";
   onStage("midpoint");
-  const center = destination
-    ? await midpointOfDestinationRoutes(participants, destination, mode)
-    : midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants);
+  const routePlan = destination ? await midpointOfDestinationRoutes(participants, destination, mode) : null;
+  const center = routePlan?.center ?? (midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants));
+  const directRoutes = routePlan?.directRoutes ?? [];
   const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}|${category}`;
   let venues = reuse && reuse.key === key ? reuse.venues : null;
   let radius = reuse && reuse.key === key ? reuse.radius : null;
@@ -112,7 +112,7 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
     );
   }
 
-  return { key, center, radius, venues, ...ranking };
+  return { key, center, radius, venues, directRoutes, ...ranking };
 };
 
 const TRIP_CATEGORIES = ["tourism.sights", "tourism.attraction", "entertainment.museum", "entertainment.zoo", "entertainment.theme_park", "entertainment.cinema", "entertainment.culture.theatre", "entertainment.amusement_arcade", "entertainment.bowling_alley", "entertainment.activity_park", "sport.pitch", "sport.sports_centre", "commercial.shopping_mall", "national_park", "beach"];

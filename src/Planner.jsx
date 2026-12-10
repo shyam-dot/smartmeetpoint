@@ -353,6 +353,7 @@ function Workspace() {
               mode={result.mode}
               participants={participants}
               selected={selected}
+              directRoutes={result.directRoutes}
               onSelect={setSelectedId}
               onHoverVenue={setHoveredVenueId}
               sortBy={sortBy}

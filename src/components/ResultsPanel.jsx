@@ -21,7 +21,7 @@ function PickCard({ title, pick, active, onClick, onHover, children }) {
 }
 
 function ResultsPanel({
-  result, mode, participants, selected, onSelect, sortBy, setSortBy,
+  result, mode, participants, selected, onSelect, sortBy, setSortBy, directRoutes = [],
   routeState, destination, onClearDestination, tripIdeas, onPickTrip, onShare, copied, onHoverVenue,
 }) {
   const { bestTotal, bestFair } = result;
@@ -86,12 +86,30 @@ function ResultsPanel({
                 <span style={{ width: `${(selected.times[i] / slowest) * 100}%`, background: p.color }} />
               </span>
               <span className="eta-dist">{formatDistance(selected.distances[i])}</span>
-              <a className="icon-btn" href={directionsUrl(p, venue, mode)} target="_blank" rel="noopener noreferrer" aria-label={`Directions for ${p.name}`}>
+              <a className="icon-btn" href={directionsUrl(p, venue, mode)} target="_blank" rel="noopener noreferrer" aria-label={`Directions for ${p.name} to the shared meeting point`}>
                 <Icon name="directions" size={16} />
               </a>
             </li>
           ))}
         </ul>
+
+        {destination && directRoutes.some(Boolean) && (
+          <div className="direct-routes" aria-label={`Optional direct routes to ${destination.name}`}>
+            <strong>Prefer to go separately?</strong>
+            <p>Each person can go straight to {destination.name} instead of meeting first.</p>
+            {participants.map((person, index) => {
+              const route = directRoutes[index];
+              if (!route) return null;
+              return (
+                <a key={person.id} href={directionsUrl(person, destination, mode)} target="_blank" rel="noopener noreferrer">
+                  <span className="eta-dot" style={{ "--c": person.color }} aria-hidden="true" />
+                  <span>{person.name}: {formatDuration(route.durationSec)} · {formatDistance(route.distanceM)}</span>
+                  <span>Go directly</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
 
         <dl className="stats">
           <div><dt>Combined</dt><dd>{formatDuration(selected.totalSec)}</dd></div>
