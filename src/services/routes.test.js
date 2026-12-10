@@ -34,6 +34,20 @@ test("matrix: sends [lon, lat], parses seconds, drops null pairs, asks for traff
   expect(walk.traffic).toBeUndefined();
 });
 
+test("matrix: drops malformed or negative route measurements", async () => {
+  global.fetch = vi.fn(() => okJson({
+    sources_to_targets: [[
+      { distance: 100, time: 60, source_index: 0, target_index: 0 },
+      { distance: 100, time: "not-a-number", source_index: 0, target_index: 1 },
+      { distance: 100, time: -1, source_index: 0, target_index: 2 },
+      { distance: "invalid", time: 60, source_index: 0, target_index: 3 },
+    ]],
+  }));
+
+  const cells = await computeRouteMatrix([pt(1, 1)], [pt(2, 2), pt(3, 3), pt(4, 4), pt(5, 5)], "walk");
+  expect(cells).toEqual([{ originIndex: 0, destinationIndex: 0, durationSec: 60, distanceM: 100 }]);
+});
+
 test("matrix: very large requests are split under 1000 pairs and indexes re-based", async () => {
   global.fetch = vi.fn((_u, opts) => {
     const { targets } = JSON.parse(opts.body);
