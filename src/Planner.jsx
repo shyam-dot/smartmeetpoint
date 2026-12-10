@@ -1,22 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { useJsApiLoader } from "@react-google-maps/api";
 import "./App.css";
 import MapDisplay from "./components/MapDisplay";
 import ParticipantList from "./components/ParticipantList";
 import PlaceSearch from "./components/PlaceSearch";
 import ResultsPanel from "./components/ResultsPanel";
-import SetupNotice from "./components/SetupNotice";
 import { Icon, Logo } from "./components/Icons";
 import { CATEGORIES, fetchTripIdeas, findMeetingSpots } from "./services/finder";
 import { computeRoute, TRAVEL_MODES } from "./services/routes";
 import { haversineDistance } from "./utils/math";
 import { buildShareText } from "./utils/share";
 
-const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const MAX_PEOPLE = 10;
 const COLORS = ["#1f5fd1", "#1e8a4c", "#e09a00", "#7a45c6", "#00899b", "#c42a82", "#e8661c", "#3e4bb8", "#6b7d12", "#8a5a3c"];
 const MODE_ICONS = { drive: "drive", transit: "transit", bike: "bike", walk: "walk" };
-const STAGES = { venues: "Looking for places…", routes: "Checking real travel times…" };
+const STAGES = { venues: "Looking for places…", routes: "Checking travel times…" };
 const NO_ROUTES = { loading: false, error: null, paths: null, onward: null };
 const NO_IDEAS = { status: "idle", items: [], error: null };
 
@@ -239,7 +236,7 @@ function Workspace() {
 
             <div className="add-row">
               <input type="text" className="name-input" aria-label="Name (optional)" placeholder="Name (optional)" value={nameInput} maxLength={30} onChange={(e) => setNameInput(e.target.value)} />
-              <PlaceSearch label="Add a starting point" placeholder="Search a starting point" onSelect={(p) => addPlace(p)} onError={onError} clearOnSelect />
+              <PlaceSearch label="Add a starting point" placeholder="Search a starting point" onSelect={(p) => addPlace(p)} onError={onError} bias={participants[0] || null} clearOnSelect />
             </div>
             <button type="button" className="btn btn-line btn-block" onClick={locateMe}>
               <Icon name="locate" size={16} /> Use my current location
@@ -256,6 +253,7 @@ function Workspace() {
                 </button>
               ))}
             </div>
+            {TRAVEL_MODES[mode].note && <p className="hint">{TRAVEL_MODES[mode].note}</p>}
           </section>
 
           <section className="step" aria-labelledby="h-kind">
@@ -306,7 +304,7 @@ function Workspace() {
           )}
 
           {participants.length === 0 && !searching && (
-            <p className="empty">Add two or more starting points. We look for places near the middle, then check real Google travel times from everyone to each one.</p>
+            <p className="empty">Add two or more starting points. We look for places near the middle, then check real travel times from everyone to each one.</p>
           )}
         </div>
 
@@ -345,21 +343,4 @@ function Workspace() {
   );
 }
 
-export default function Planner() {
-  const { isLoaded, loadError } = useJsApiLoader({ id: "smartmeetpoint-maps", googleMapsApiKey: KEY });
-  const [authError, setAuthError] = useState(null);
-
-  useEffect(() => {
-    // Google calls this global when it rejects the key (bad key, billing off, referrer not allowed).
-    window.gm_authFailure = () =>
-      setAuthError("Google rejected this API key. Check that the key is valid, billing is enabled, and its website restrictions include this address.");
-    return () => {
-      delete window.gm_authFailure;
-    };
-  }, []);
-
-  if (loadError) return <SetupNotice problem="The Google Maps script didn't load. Check your connection and any ad blocker, then reload." />;
-  if (authError) return <SetupNotice problem={authError} />;
-  if (!isLoaded) return <div className="boot" role="status"><span className="spinner" /> Loading map…</div>;
-  return <Workspace />;
-}
+export default Workspace;

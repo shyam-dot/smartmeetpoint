@@ -168,7 +168,11 @@
 .idea-sub { font-size: 13px; color: var(--ink-3); }
 
 /* ---------- map ---------- */
-.pin-layer { position: relative; }
+.pin-reset { background: none; border: 0; }
+.leaflet-container { font-family: inherit; background: #dfe6e8; }
+.leaflet-control-attribution { font-size: 11px; }
+.leaflet-bottom.leaflet-right .leaflet-control-zoom { margin: 0 12px 28px 0; }
+.map-notice { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 32px); padding: 8px 14px; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); font-size: 14px; text-align: center; }
 .marker { display: grid; place-items: center; box-sizing: border-box; }
 .marker-person { width: 32px; height: 32px; border-radius: 50%; background: var(--c); color: #fff; font-size: 14px; font-weight: 600; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(21, 23, 28, 0.35); }
 .marker-venue { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(232, 69, 44, 0.3), 0 4px 12px rgba(21, 23, 28, 0.4); }
@@ -176,7 +180,7 @@
 .marker-candidate:hover { transform: scale(1.35); }
 .marker-idea { width: 9px; height: 9px; background: var(--signal); border: 1.5px solid #fff; transform: rotate(45deg); }
 .marker-destination { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 2px 6px rgba(21, 23, 28, 0.3); }
-.map-status { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 14px; box-shadow: 0 4px 16px rgba(21, 23, 28, 0.3); white-space: nowrap; }
+.map-status { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 14px; box-shadow: 0 4px 16px rgba(21, 23, 28, 0.3); white-space: nowrap; }
 
 /* ---------- misc ---------- */
 .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin 0.7s linear infinite; flex: none; }

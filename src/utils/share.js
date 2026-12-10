@@ -1,12 +1,13 @@
 import { TRAVEL_MODES } from "../services/routes";
 import { fairnessLabel, formatDistance, formatDuration } from "./formatters";
 
-export const venueUrl = (v) =>
-  v.url || `https://www.google.com/maps/search/?api=1&query=${v.lat},${v.lng}&query_place_id=${v.id}`;
+const c = (n) => Number(n.toFixed(6)); // keep links short
+
+// Plain links (no API, no key, no cost) that open the person's maps app.
+export const venueUrl = (v) => `https://www.google.com/maps/search/?api=1&query=${c(v.lat)},${c(v.lng)}`;
 
 export const directionsUrl = (from, venue, mode) =>
-  `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${venue.lat},${venue.lng}` +
-  `&destination_place_id=${venue.id}&travelmode=${TRAVEL_MODES[mode].gmaps}`;
+  `https://www.google.com/maps/dir/?api=1&origin=${c(from.lat)},${c(from.lng)}&destination=${c(venue.lat)},${c(venue.lng)}&travelmode=${TRAVEL_MODES[mode].gmaps}`;
 
 export const buildShareText = ({ participants, pick, mode, destination, onward }) => {
   const { venue } = pick;

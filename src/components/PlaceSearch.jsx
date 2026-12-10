@@ -1,26 +1,28 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { fetchSuggestions, findPlaceByText, newSessionToken, placeFromPrediction } from "../services/places";
+import { fetchSuggestions, findPlaceByText } from "../services/places";
 import { Icon } from "./Icons";
 
-// Places (New) autocomplete. Calls onSelect(place) with a resolved { id, name, address, lat, lng }.
-function PlaceSearch({ label, placeholder, onSelect, onError, initialText = "", clearOnSelect = false, autoFocus = false }) {
+// Geoapify address autocomplete. Calls onSelect(place) with { id, name, address, lat, lng }.
+// `bias` ({lat, lng}) ranks nearby matches first.
+function PlaceSearch({ label, placeholder, onSelect, onError, bias = null, initialText = "", clearOnSelect = false, autoFocus = false }) {
   const uid = useId();
   const [text, setText] = useState(initialText);
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [busy, setBusy] = useState(false);
-  const token = useRef(null);
   const reqId = useRef(0);
   const touched = useRef(false); // search only after the person types, not when we set the text ourselves
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const biasRef = useRef(bias);
+  biasRef.current = bias;
 
   useEffect(() => {
     if (!touched.current) return undefined;
     const q = text.trim();
     const id = ++reqId.current;
-    if (q.length < 2) {
+    if (q.length < 3) {
       setItems([]);
       setBusy(false);
       return undefined;
@@ -28,8 +30,7 @@ function PlaceSearch({ label, placeholder, onSelect, onError, initialText = "", 
     setBusy(true);
     const timer = setTimeout(async () => {
       try {
-        token.current = token.current || (await newSessionToken());
-        const found = await fetchSuggestions(q, token.current);
+        const found = await fetchSuggestions(q, biasRef.current);
         if (id === reqId.current) {
           setItems(found);
           setActive(-1);
@@ -43,13 +44,12 @@ function PlaceSearch({ label, placeholder, onSelect, onError, initialText = "", 
       } finally {
         if (id === reqId.current) setBusy(false);
       }
-    }, 250);
+    }, 350); // keeps us well inside the free daily request allowance
     return () => clearTimeout(timer);
   }, [text]);
 
   const finish = (place) => {
     reqId.current++;
-    token.current = null; // a selection ends the billing session
     touched.current = false;
     setItems([]);
     setOpen(false);
@@ -71,7 +71,7 @@ function PlaceSearch({ label, placeholder, onSelect, onError, initialText = "", 
     }
   };
 
-  const choose = (item) => run(() => placeFromPrediction(item.prediction, token.current));
+  const choose = (item) => finish(item.place);
 
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown" && items.length) {
@@ -86,11 +86,11 @@ function PlaceSearch({ label, placeholder, onSelect, onError, initialText = "", 
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (items.length) choose(items[active >= 0 ? active : 0]);
-      else if (text.trim().length >= 2) run(() => findPlaceByText(text.trim()));
+      else if (text.trim().length >= 3) run(() => findPlaceByText(text.trim(), biasRef.current));
     }
   };
 
-  const showList = open && text.trim().length >= 2 && !busy;
+  const showList = open && text.trim().length >= 3 && !busy;
 
   return (
     <div className="place-search">

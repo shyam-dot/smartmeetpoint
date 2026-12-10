@@ -1,57 +1,70 @@
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
-import { GoogleMap, OverlayViewF, PolylineF } from "@react-google-maps/api";
+import React, { useEffect, useMemo, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { AttributionControl, MapContainer, Marker, Polyline, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import { Icon } from "./Icons";
+import { TILE_URL } from "../services/geoapify";
 
-const DEFAULT_CENTER = { lat: 11.0, lng: 78.5 };
+const DEFAULT_CENTER = [11.0, 78.5];
+const ATTRIBUTION =
+  'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a> | ' +
+  '<a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> ' +
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> contributors';
 
-// Quiet base map so the routes and pins carry the colour.
-const MAP_STYLES = [
-  { stylers: [{ saturation: -65 }, { lightness: 6 }] },
-  { featureType: "poi.business", stylers: [{ visibility: "off" }] },
-  { featureType: "poi", elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { featureType: "water", stylers: [{ color: "#c9dbe6" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#f2e3b8" }] },
-];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const centerOffset = (w, h) => ({ x: -w / 2, y: -h / 2 });
+// Markers are small styled DOM nodes (see .marker in App.css), anchored at their centre.
+const makeIcon = (className, size, html = "") =>
+  L.divIcon({ className: "pin-reset", html: `<span class="marker ${className}">${html}</span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 
-// The library rebuilds an overlay whenever `position` changes identity, so keep it stable.
-const Pin = ({ position, z = 1, children }) => {
-  const pos = useMemo(() => ({ lat: position.lat, lng: position.lng }), [position.lat, position.lng]);
-  return (
-    <OverlayViewF position={pos} mapPaneName="overlayMouseTarget" getPixelPositionOffset={centerOffset} zIndex={z}>
-      <div className="pin-layer">{children}</div>
-    </OverlayViewF>
-  );
-};
+const pinSvg = renderToStaticMarkup(<Icon name="pin" size={20} />);
+const flagSvg = renderToStaticMarkup(<Icon name="flag" size={16} />);
+const candidateIcon = makeIcon("marker-candidate", 16);
+const ideaIcon = makeIcon("marker-idea", 12);
+const venueIcon = makeIcon("marker-venue", 44, pinSvg);
+const destinationIcon = makeIcon("marker-destination", 34, flagSvg);
 
-const casing = { strokeColor: "#ffffff", strokeOpacity: 0.95, strokeWeight: 9, zIndex: 1, clickable: false };
-const dashed = {
-  strokeOpacity: 0,
-  zIndex: 3,
-  clickable: false,
-  icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 1, strokeColor: "#15171c", scale: 3 }, offset: "0", repeat: "14px" }],
-};
+// Frames everything that matters whenever the cast of the map changes.
+function Framer({ points, sig }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!points.length) return;
+    const small = window.innerWidth <= 860;
+    const pad = small ? 36 : 64;
+    if (points.length === 1) map.setView(points[0], 14);
+    else map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [pad, pad + 8], paddingBottomRight: [pad, pad], maxZoom: 16 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  return null;
+}
 
 function MapDisplay({ participants, result, selected, routes, onward, destination, tripIdeas, onSelectVenue, status }) {
-  const mapRef = useRef(null);
-  const options = useMemo(
-    () => ({
-      disableDefaultUI: true,
-      zoomControl: true,
-      zoomControlOptions: { position: window.google.maps.ControlPosition.RIGHT_BOTTOM },
-      clickableIcons: false,
-      gestureHandling: "greedy",
-      styles: MAP_STYLES,
-    }),
-    []
+  const [tileProblem, setTileProblem] = useState(false);
+
+  // Each person's colour reaches the marker through a CSS variable. Rebuilt only when the list changes.
+  const personIcons = useMemo(
+    () =>
+      Object.fromEntries(
+        participants.map((p) => [
+          p.id,
+          L.divIcon({
+            className: "pin-reset",
+            html: `<span class="marker marker-person" style="--c:${esc(p.color)}">${esc(p.name.charAt(0).toUpperCase())}</span>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+          }),
+        ])
+      ),
+    [participants]
   );
 
-  const onLoad = useCallback((map) => {
-    mapRef.current = map;
-  }, []);
-
-  // Frame everything that matters whenever the cast of the map changes.
+  const frame = [
+    ...participants.map((p) => [p.lat, p.lng]),
+    ...(selected ? [[selected.venue.lat, selected.venue.lng]] : []),
+    ...(destination ? [[destination.lat, destination.lng]] : []),
+    ...(routes || []).flatMap((path) => (path ? [path[0], path[path.length - 1]].filter(Boolean).map((q) => [q.lat, q.lng]) : [])),
+  ];
   const sig = [
     participants.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|"),
     selected ? selected.venue.id : "",
@@ -59,76 +72,63 @@ function MapDisplay({ participants, result, selected, routes, onward, destinatio
     routes ? routes.length : 0,
   ].join("#");
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !participants.length) return;
-    const bounds = new window.google.maps.LatLngBounds();
-    participants.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
-    if (selected) bounds.extend({ lat: selected.venue.lat, lng: selected.venue.lng });
-    if (destination) bounds.extend({ lat: destination.lat, lng: destination.lng });
-    (routes || []).forEach((path) => path && path.forEach((pt) => bounds.extend(pt)));
-    if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
-      map.setCenter(bounds.getCenter());
-      map.setZoom(14);
-    } else {
-      const small = window.innerWidth <= 860;
-      map.fitBounds(bounds, { top: 64, right: small ? 36 : 64, bottom: small ? 40 : 64, left: small ? 36 : 64 });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
-
   return (
     <div className="map-wrap">
-      <GoogleMap mapContainerClassName="map" center={DEFAULT_CENTER} zoom={7} options={options} onLoad={onLoad}>
+      <MapContainer center={DEFAULT_CENTER} zoom={7} zoomControl={false} attributionControl={false} className="map" scrollWheelZoom>
+        <TileLayer
+          url={TILE_URL}
+          attribution={ATTRIBUTION}
+          maxZoom={20}
+          detectRetina
+          eventHandlers={{ tileerror: () => setTileProblem(true), tileload: () => setTileProblem(false) }}
+        />
+        <ZoomControl position="bottomright" />
+        <AttributionControl position="bottomright" prefix={false} />
+        <Framer points={frame} sig={sig} />
+
         {(routes || []).map((path, i) =>
           path && path.length > 1 ? (
             <React.Fragment key={participants[i]?.id ?? i}>
-              <PolylineF path={path} options={casing} />
-              <PolylineF path={path} options={{ strokeColor: participants[i]?.color, strokeOpacity: 1, strokeWeight: 5, zIndex: 2, clickable: false }} />
+              <Polyline positions={path.map((q) => [q.lat, q.lng])} pathOptions={{ color: "#ffffff", weight: 9, opacity: 0.95, interactive: false }} />
+              <Polyline positions={path.map((q) => [q.lat, q.lng])} pathOptions={{ color: participants[i]?.color, weight: 5, opacity: 1, lineCap: "round", interactive: false }} />
             </React.Fragment>
           ) : null
         )}
-        {onward && onward.path.length > 1 && <PolylineF path={onward.path} options={dashed} />}
+        {onward && onward.path.length > 1 && (
+          <Polyline positions={onward.path.map((q) => [q.lat, q.lng])} pathOptions={{ color: "#15171c", weight: 3, dashArray: "2 8", lineCap: "round", interactive: false }} />
+        )}
 
         {tripIdeas.map((t) => (
-          <Pin key={t.id} position={{ lat: t.lat, lng: t.lng }} z={1}>
-            <span className="marker marker-idea" title={t.name} />
-          </Pin>
+          <Marker key={t.id} position={[t.lat, t.lng]} icon={ideaIcon} title={t.name} keyboard={false} zIndexOffset={0} />
         ))}
 
         {result &&
           result.scored
             .filter((s) => !selected || s.venue.id !== selected.venue.id)
             .map((s) => (
-              <Pin key={s.venue.id} position={{ lat: s.venue.lat, lng: s.venue.lng }} z={2}>
-                <button type="button" className="marker marker-candidate" onClick={() => onSelectVenue(s.venue.id)} aria-label={`Show ${s.venue.name}`} title={s.venue.name} />
-              </Pin>
+              <Marker
+                key={s.venue.id}
+                position={[s.venue.lat, s.venue.lng]}
+                icon={candidateIcon}
+                title={s.venue.name}
+                zIndexOffset={200}
+                eventHandlers={{ click: () => onSelectVenue(s.venue.id) }}
+              />
             ))}
 
         {participants.map((p) => (
-          <Pin key={p.id} position={{ lat: p.lat, lng: p.lng }} z={5}>
-            <span className="marker marker-person" style={{ "--c": p.color }} title={`${p.name}: ${p.label}`}>
-              {p.name.charAt(0).toUpperCase()}
-            </span>
-          </Pin>
+          <Marker key={p.id} position={[p.lat, p.lng]} icon={personIcons[p.id]} title={`${p.name}: ${p.label}`} zIndexOffset={500} />
         ))}
 
-        {destination && (
-          <Pin position={{ lat: destination.lat, lng: destination.lng }} z={6}>
-            <span className="marker marker-destination" title={`Final destination: ${destination.name}`}>
-              <Icon name="flag" size={16} />
-            </span>
-          </Pin>
-        )}
+        {destination && <Marker position={[destination.lat, destination.lng]} icon={destinationIcon} title={`Final destination: ${destination.name}`} zIndexOffset={600} />}
+        {selected && <Marker position={[selected.venue.lat, selected.venue.lng]} icon={venueIcon} title={selected.venue.name} zIndexOffset={800} />}
+      </MapContainer>
 
-        {selected && (
-          <Pin position={{ lat: selected.venue.lat, lng: selected.venue.lng }} z={8}>
-            <span className="marker marker-venue" title={selected.venue.name}>
-              <Icon name="pin" size={20} />
-            </span>
-          </Pin>
-        )}
-      </GoogleMap>
+      {tileProblem && (
+        <div className="map-notice" role="alert">
+          Map tiles aren't loading. Check your connection and the Geoapify key's allowed addresses.
+        </div>
+      )}
       {status && (
         <div className="map-status" role="status">
           <span className="spinner spinner-sm" /> {status}

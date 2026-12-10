@@ -142,7 +142,7 @@ function ResultsPanel({
             ))}
           </ul>
           {result.skipped > 0 && (
-            <p className="hint">{plural(result.skipped, "place")} left out: Google couldn't find a route for everyone.</p>
+            <p className="hint">{plural(result.skipped, "place")} left out: no route was found for everyone.</p>
           )}
         </div>
       )}

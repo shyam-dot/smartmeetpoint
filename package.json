@@ -1,15 +1,14 @@
 {
   "name": "smartmeetpoint",
   "version": "1.0.0",
-  "engines": {
-    "node": "24.x"
-  },
+  "engines": { "node": "24.x" },
   "private": true,
-  "description": "SmartMeetPoint: find a fair meeting spot using Google Maps, Places and Routes",
+  "description": "SmartMeetPoint: fair meeting spots using Geoapify",
   "dependencies": {
-    "@react-google-maps/api": "^2.19.2",
+    "leaflet": "^1.9.4",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-leaflet": "^4.2.1"
   },
   "scripts": {
     "dev": "vite",

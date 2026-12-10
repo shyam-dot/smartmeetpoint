@@ -2,8 +2,8 @@ import { findMeetingSpots } from "./finder";
 import * as places from "./places";
 import * as routes from "./routes";
 
-vi.mock("./places", () => ({ searchNearby: vi.fn() }));
-vi.mock("./routes", async (importOriginal) => ({ ...(await importOriginal()), computeRouteMatrix: vi.fn() }));
+vi.mock("./places");
+vi.mock("./routes", async () => { const actual = await vi.importActual("./routes"); return { ...actual, computeRouteMatrix: vi.fn() }; });
 
 const people = [
   { name: "A", lat: 13.0, lng: 80.0 },
@@ -14,7 +14,7 @@ const cell = (o, d, t) => ({ originIndex: o, destinationIndex: d, durationSec: t
 
 beforeEach(() => vi.resetAllMocks());
 
-test("ranks venues using the matrix Google returned", async () => {
+test("ranks venues using the matrix Geoapify returned", async () => {
   places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
   routes.computeRouteMatrix.mockResolvedValue([
     cell(0, 0, 600), cell(1, 0, 3000), // v1: total 3600, longest 3000
@@ -25,7 +25,7 @@ test("ranks venues using the matrix Google returned", async () => {
   expect(r.bestFair.venue.id).toBe("v2");
   expect(r.bestTotal.venue.id).toBe("v2"); // tie on total, v2 has the shorter longest trip
   expect(places.searchNearby).toHaveBeenCalledTimes(1);
-  expect(places.searchNearby.mock.calls[0][0].types).toContain("cafe");
+  expect(places.searchNearby.mock.calls[0][0].categories).toContain("catering.cafe");
 });
 
 test("widens the search once when the first radius finds fewer than 3 venues", async () => {
@@ -56,7 +56,7 @@ test("says so when the mode has no routes for anyone", async () => {
   await expect(findMeetingSpots({ participants: people, mode: "transit", category: "cafe" })).rejects.toThrow(/transit routes/);
 });
 
-test("refuses people more than 500 km apart without calling Google", async () => {
+test("refuses people more than 500 km apart without calling the API", async () => {
   const far = [{ lat: 13, lng: 80 }, { lat: 28.6, lng: 77.2 }];
   await expect(findMeetingSpots({ participants: far, mode: "drive", category: "cafe" })).rejects.toThrow(/km apart/);
   expect(places.searchNearby).not.toHaveBeenCalled();

@@ -7,7 +7,7 @@ const people = [{ name: "Asha", lat: 13, lng: 80 }, { name: "Ravi", lat: 13.1, l
 test("share text lists the venue, a maps link and everyone's real times", () => {
   const t = buildShareText({ participants: people, pick, mode: "drive", destination: null, onward: null });
   expect(t).toContain("Let's meet at Filter Kaapi");
-  expect(t).toContain("query_place_id=pid");
+  expect(t).toContain("query=13.05,80.2");
   expect(t).toContain("- Asha: 15 min, 4.2 km");
   expect(t).toContain("- Ravi: 30 min, 12 km");
   expect(t).toContain("Longest trip 30 min");

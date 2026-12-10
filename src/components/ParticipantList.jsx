@@ -36,7 +36,7 @@ function ParticipantList({ participants, onUpdate, onRemove, onError }) {
                 onKeyDown={(e) => e.key === "Enter" && save(p)}
                 autoFocus
               />
-              <PlaceSearch label="Starting point" placeholder="Change starting point" initialText={p.label} onSelect={setPlace} onError={onError} />
+              <PlaceSearch label="Starting point" placeholder="Change starting point" initialText={p.label} onSelect={setPlace} onError={onError} bias={{ lat: p.lat, lng: p.lng }} />
               <div className="edit-actions">
                 <button type="button" className="btn btn-ink btn-sm" onClick={() => save(p)}>Save</button>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEditingId(null)}>Cancel</button>

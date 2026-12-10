@@ -1,74 +1,51 @@
-// Places API (New) is called through /api/places so its API key stays server-side.
-const ENDPOINT = "/api/places";
-
-const explain = (message) => {
-  if (/not enabled|PERMISSION_DENIED|REQUEST_DENIED|API_KEY|referer/i.test(message)) {
-    return new Error('Google rejected the Places request. Check the Places API key and enable Places API (New).');
-  }
-  if (/RESOURCE_EXHAUSTED|quota|429/i.test(message)) {
-    return new Error("Places API quota reached. Try again in a minute.");
-  }
-  return new Error(`Places lookup failed: ${message}`);
-};
-
-const request = async (body) => {
-  let response;
-  try {
-    response = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("Could not reach the Places service. Check your connection and try again.");
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw explain(data.error || `request failed (${response.status})`);
-  return data;
-};
+// Geoapify Address Autocomplete + Places APIs.
+import { call, labelFromCategories } from "./geoapify";
 
 const toPlace = (p) => ({
-  id: p.id,
-  name: p.displayName?.text || "Unnamed place",
-  address: p.formattedAddress || "",
-  lat: p.location.latitude,
-  lng: p.location.longitude,
-  rating: p.rating ?? null,
-  ratingCount: p.userRatingCount ?? null,
-  typeLabel: p.primaryTypeDisplayName?.text || "",
-  url: p.googleMapsUri || "",
-  status: p.businessStatus || "OPERATIONAL",
+  id: p.place_id || `${p.lat},${p.lon}`,
+  name: p.name || p.address_line1 || p.formatted || "Unnamed place",
+  address: p.formatted || [p.address_line1, p.address_line2].filter(Boolean).join(", "),
+  lat: p.lat,
+  lng: p.lon,
+  rating: null, // OpenStreetMap data has no ratings
+  ratingCount: null,
+  typeLabel: labelFromCategories(p.categories),
+  url: "",
 });
 
-export const newSessionToken = () => {
-  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = Math.floor(Math.random() * 16);
-    return (c === "x" ? r : (r & 3) | 8).toString(16);
+export const fetchSuggestions = async (text, bias) => {
+  const params = { text, format: "json", limit: 6 };
+  if (bias) params.bias = `proximity:${bias.lng},${bias.lat}`;
+  const data = await call("/v1/geocode/autocomplete", { params });
+  return (data.results || [])
+    .filter((r) => r.lat != null && r.lon != null)
+    .map((r, i) => ({
+      key: r.place_id || `${i}-${r.lat},${r.lon}`,
+      main: r.name || r.address_line1 || r.formatted,
+      secondary: r.name ? r.address_line2 || r.formatted : r.address_line2 || "",
+      place: toPlace(r),
+    }));
+};
+
+// Used when someone presses Enter on text with no suggestion picked.
+export const findPlaceByText = async (text, bias) => {
+  const found = await fetchSuggestions(text, bias);
+  return found.length ? found[0].place : null;
+};
+
+export const searchNearby = async ({ center, radius, categories, max = 20 }) => {
+  const data = await call("/v2/places", {
+    params: {
+      categories: categories.join(","),
+      filter: `circle:${center.lng},${center.lat},${Math.round(radius)}`,
+      bias: `proximity:${center.lng},${center.lat}`,
+      limit: Math.min(max * 2, 60), // many OSM places have no name; over-fetch, then drop them
+    },
   });
-};
-
-export const fetchSuggestions = async (input, sessionToken) => {
-  const { suggestions = [] } = await request({ action: "autocomplete", input, sessionToken });
-  return suggestions.map((s) => ({
-    key: s.placeId,
-    main: s.mainText || s.text || "Place",
-    secondary: s.secondaryText || "",
-    prediction: { placeId: s.placeId },
-  }));
-};
-
-export const placeFromPrediction = async (prediction, sessionToken) => {
-  const p = await request({ action: "details", placeId: prediction.placeId, sessionToken });
-  return p.place ? toPlace(p.place) : null;
-};
-
-export const findPlaceByText = async (query) => {
-  const { places = [] } = await request({ action: "textSearch", textQuery: query });
-  return places.length ? toPlace(places[0]) : null;
-};
-
-export const searchNearby = async ({ center, radius, types, max = 20 }) => {
-  const { places = [] } = await request({ action: "nearby", center, radius, types, max });
-  return places.map(toPlace).filter((p) => p.status === "OPERATIONAL");
+  const seen = new Set();
+  return (data.features || [])
+    .map((f) => f.properties)
+    .filter((p) => p.name && p.lat != null && !seen.has(p.name.toLowerCase()) && seen.add(p.name.toLowerCase()))
+    .slice(0, max)
+    .map(toPlace);
 };
