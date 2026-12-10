@@ -336,7 +336,7 @@ function Workspace() {
 
           <section className="step" aria-labelledby="h-kind">
             <div className="step-head"><h2 id="h-kind">What kind of place</h2></div>
-            <div className="segmented" role="group" aria-labelledby="h-kind">
+            <div className="segmented categories" role="group" aria-labelledby="h-kind">
               {Object.entries(CATEGORIES).map(([key, c]) => (
                 <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
                   <Icon name={CATEGORY_ICONS[key]} size={18} />
