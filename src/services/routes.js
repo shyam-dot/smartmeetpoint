@@ -26,20 +26,15 @@ export const computeRouteMatrix = async (origins, destinations, mode) => {
       }).then((data) =>
         (data.sources_to_targets || [])
           .flat()
-          .filter((c) => {
-            const time = Number(c?.time);
-            const distance = c?.distance == null ? 0 : Number(c.distance);
-            return c?.time != null
-              && Number.isInteger(c.source_index) && c.source_index >= 0 && c.source_index < origins.length
-              && Number.isInteger(c?.target_index) && c.target_index >= 0 && c.target_index < slice.length
-              && Number.isFinite(time) && time >= 0
-              && Number.isFinite(distance) && distance >= 0;
-          }) // Ignore unavailable or malformed API cells; missing routes are handled by venue ranking.
+          .filter((c) => Number.isInteger(c?.source_index) && c.source_index >= 0 && c.source_index < origins.length
+            && Number.isInteger(c.target_index) && c.target_index >= 0 && c.target_index < slice.length
+            && Number.isFinite(c.time) && c.time >= 0
+            && (c.distance == null || (Number.isFinite(c.distance) && c.distance >= 0))) // Ignore unavailable or malformed cells.
           .map((c) => ({
             originIndex: c.source_index,
             destinationIndex: c.target_index + start,
-            durationSec: Math.round(Number(c.time)),
-            distanceM: Math.round(c.distance == null ? 0 : Number(c.distance)),
+            durationSec: Math.round(c.time),
+            distanceM: Math.round(c.distance ?? 0),
           }))
       )
     );
