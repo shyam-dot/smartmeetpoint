@@ -110,7 +110,7 @@ function ResultsPanel({
               <span>
                 {routeState.onward
                   ? `Shortest by distance · ${formatDuration(routeState.onward.durationSec)} · ${formatDistance(routeState.onward.distanceM)} ${TRAVEL_MODES[mode].verb}`
-                  : routeState.loading ? "Finding the shortest route…" : routeState.onwardError || "No route found from here"}
+                  : routeState.loading ? "Finding the shortest route…" : routeState.onwardError || "Route unavailable; the dotted line is a straight-line guide."}
               </span>
             </div>
             <button type="button" className="icon-btn" onClick={onClearDestination} aria-label="Remove final destination">

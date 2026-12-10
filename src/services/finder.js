@@ -19,8 +19,6 @@ export const CATEGORIES = {
   adventure: { label: "Adventure parks", noun: "adventure parks", categories: ["entertainment.activity_park", "entertainment.activity_park.climbing", "entertainment.activity_park.trampoline"] },
 };
 
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-
 /**
  * 1. Geographic midpoint (or participant-only exact midpoint when no place type is selected) → where to look.
  * 2. Geoapify Places finds candidate venues around it.
@@ -36,7 +34,8 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
   }
 
   const midpointOnly = category === "none";
-  const center = midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants, destination);
+  // Place discovery stays centered on the participants, even when a later destination is set.
+  const center = midpointOnly ? calculateGeographicMidpoint(participants) : calculateOptimalMeetingPoint(participants);
   const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}|${category}`;
   let venues = reuse && reuse.key === key ? reuse.venues : null;
   let radius = reuse && reuse.key === key ? reuse.radius : null;
@@ -58,12 +57,9 @@ export const findMeetingSpots = async ({ participants, destination, mode, catego
   } else if (!venues) {
     onStage("venues");
     const { categories, noun } = CATEGORIES[category];
-    radius = clamp(spread * 1000 * 0.15, 1500, 10000);
+    // Search a predictable 5 km around the meeting midpoint for every place type.
+    radius = 5000;
     venues = await searchNearby({ center, radius, categories, max: 20 });
-    if (venues.length < 3) {
-      radius = Math.min(radius * 3, 50000);
-      venues = await searchNearby({ center, radius, categories, max: 20 });
-    }
     if (!venues.length) {
       throw new Error(`No ${noun} found near the midpoint. Try another place type.`);
     }

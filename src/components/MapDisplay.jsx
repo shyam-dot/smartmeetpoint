@@ -139,12 +139,17 @@ function MapDisplay({ participants, result, selected, routes, onward, destinatio
       map.addLayer({ id: `${sourceId}-casing`, type: "line", source: sourceId, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 8, "line-opacity": 0.9 } });
       map.addLayer({ id: `${sourceId}-line`, type: "line", source: sourceId, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": participants[i]?.color || "#1f5fd1", "line-width": 4.5, "line-opacity": 0.95 } });
     });
-    if (onward?.path?.length > 1) {
-      const line = toFeatureCollection([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: onward.path.map((p) => [p.lng, p.lat]) } }]);
+    const onwardPath = onward?.path?.length > 1
+      ? onward.path
+      : destination && selected?.venue
+        ? [selected.venue, destination]
+        : null;
+    if (onwardPath?.length > 1) {
+      const line = toFeatureCollection([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: onwardPath.map((p) => [p.lng, p.lat]) } }]);
       map.addSource("onward-route", { type: "geojson", data: line });
-      map.addLayer({ id: "onward-route-line", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round", "line-dasharray": [0.5, 1.5] }, paint: { "line-color": "#000", "line-width": 3.5, "line-opacity": 1 } });
+      map.addLayer({ id: "onward-route-line", type: "line", source: "onward-route", layout: { "line-cap": "round", "line-join": "round", "line-dasharray": [1, 1.5] }, paint: { "line-color": "#000", "line-width": 4, "line-opacity": 1 } });
     }
-  }, [mapReady, participants, result, routes, onward]);
+  }, [mapReady, participants, result, routes, onward, destination, selected]);
 
   // Markers use DOM buttons for keyboard access and safe text labels, with popups for places.
   useEffect(() => {

@@ -28,12 +28,15 @@ test("ranks venues using the matrix Geoapify returned", async () => {
   expect(places.searchNearby.mock.calls[0][0].categories).toContain("catering.cafe");
 });
 
-test("widens the search once when the first radius finds fewer than 3 venues", async () => {
-  places.searchNearby.mockResolvedValueOnce([venue("v1")]).mockResolvedValueOnce([venue("v1"), venue("v2")]);
+test("searches within exactly 5 km of the meeting midpoint", async () => {
+  places.searchNearby.mockResolvedValue([venue("v1"), venue("v2"), venue("v3")]);
   routes.computeRouteMatrix.mockResolvedValue([cell(0, 0, 1), cell(1, 0, 1), cell(0, 1, 2), cell(1, 1, 2)]);
-  await findMeetingSpots({ participants: people, mode: "drive", category: "park" });
-  const [first, second] = places.searchNearby.mock.calls.map((c) => c[0].radius);
-  expect(second).toBeGreaterThan(first);
+  const finalDestination = { id: "destination", name: "Mall", lat: 14, lng: 81 };
+  const result = await findMeetingSpots({ participants: people, destination: finalDestination, mode: "drive", category: "park" });
+  expect(places.searchNearby).toHaveBeenCalledTimes(1);
+  expect(places.searchNearby.mock.calls[0][0].radius).toBe(5000);
+  expect(places.searchNearby.mock.calls[0][0].center).toEqual(result.center);
+  expect(result.center).toEqual({ lat: 13.1, lng: 80.1 });
 });
 
 test("reuses venues when only the travel mode changed", async () => {
